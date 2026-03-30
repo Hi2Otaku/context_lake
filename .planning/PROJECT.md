@@ -15,24 +15,25 @@ A unified, automatically-synced catalog of all software entities and their relat
 - ✓ Dynamic Blueprint CRUD — define entity types, properties, and relations at runtime — Phase 1
 - ✓ Property types — string, number, boolean, array, object, and format variants (url, email, datetime, markdown, user, team) — Phase 1
 - ✓ Relation Engine — single/many, required/optional, reverse relations, cascade behaviors — Phase 1
+- ✓ Entity CRUD with JSONB storage — create, read, update, delete entities conforming to blueprints — Phase 2
+- ✓ Authentication — JWT-based API auth — Phase 2
+- ✓ REST API — Blueprint CRUD, Entity CRUD, Relations, Search endpoints with OpenAPI docs — Phase 2
+- ✓ Integration connector architecture — plugin-based connectors with auth, data fetching, error handling, normalization, state tracking — Phase 3
+- ✓ JQ-based mapping engine — transform source data to entities using JQ expressions — Phase 3
+- ✓ Sync mechanisms — full sync, incremental polling — Phase 3
 
 ### Active
 - [ ] Derived Properties — mirror properties and calculation properties (count, avg, sum, min, max)
 - [ ] Schema validation pipeline — syntax validation, relation validation, migration checks, cache invalidation
-- [ ] Entity CRUD with JSONB storage — create, read, update, delete entities conforming to blueprints
-- [ ] Integration connector architecture — plugin-based connectors with auth, data fetching, error handling, normalization, state tracking
 - [ ] GitLab connector — repos, teams, languages, CI status
 - [ ] GitHub connector — repos, teams, languages, CI status
 - [ ] Kubernetes connector — namespaces, deployments, pods, services, health
-- [ ] JQ-based mapping engine — transform source data to entities using JQ expressions
-- [ ] Sync mechanisms — full sync, incremental polling, webhook real-time sync
+- [ ] Webhook real-time sync
 - [ ] Entity provenance — track which integration sourced which properties, conflict resolution
 - [ ] Knowledge Graph construction — entities and relations as graph nodes/edges, implicit nodes (temporal, metric)
 - [ ] Multi-hop graph queries — dependency traversal, impact analysis, blast radius
 - [ ] Semantic search — vector embeddings for natural language entity search
-- [ ] REST API — Blueprint CRUD, Entity CRUD, Relations, Search, Graph query endpoints
 - [ ] Web UI — catalog browser (table/card view), entity detail page, blueprint editor, graph visualization, search
-- [ ] Authentication — JWT-based API auth
 
 ### Out of Scope
 
@@ -88,4 +89,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-30 after initialization*
+*Last updated: 2026-03-30 after Phase 3 completion*
