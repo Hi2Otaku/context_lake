@@ -50,11 +50,12 @@ Plans:
   3. REST API exposes full Blueprint CRUD, Entity CRUD, Relations, and Search endpoints with OpenAPI documentation
   4. All API endpoints require a valid JWT token -- unauthenticated requests are rejected with 401
   5. User can read, update, and delete existing entities through the API
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 02-01: TBD
-- [ ] 02-02: TBD
+- [ ] 02-01-PLAN.md -- JWT auth module: UserModel, PyJWT + pwdlib[bcrypt], token endpoint, get_current_user dependency
+- [ ] 02-02-PLAN.md -- Entity CRUD service: schemas, repository extension, schema validation, owner enforcement, team->owner migration
+- [ ] 02-03-PLAN.md -- Entity router, Search endpoint, wire all routes with JWT auth, API integration tests
 
 ### Phase 3: Integration Framework
 **Goal**: A plugin-based connector architecture exists that can fetch data from external systems, transform it via JQ mappings, and upsert entities into the catalog
@@ -151,8 +152,8 @@ Note: Phases 4 and 5 can execute in parallel (both depend on Phase 3, not on eac
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Data Model Foundation | 2/3 | Gap closure planned | - |
-| 2. Entity Engine & API | 0/2 | Not started | - |
+| 1. Data Model Foundation | 3/3 | Complete | 2026-03-30 |
+| 2. Entity Engine & API | 0/3 | Planned | - |
 | 3. Integration Framework | 0/2 | Not started | - |
 | 4. Git Connectors | 0/2 | Not started | - |
 | 5. Kubernetes Connector | 0/1 | Not started | - |
