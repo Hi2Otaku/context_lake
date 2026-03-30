@@ -67,11 +67,12 @@ Plans:
   2. JQ expressions can transform raw JSON from a source system into entities matching a target blueprint schema
   3. Full sync mode fetches all data from a source system and creates/updates corresponding entities in the catalog
   4. Incremental polling mode fetches only changes since last sync at a configurable interval
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 03-01: TBD
-- [ ] 03-02: TBD
+- [ ] 03-01-PLAN.md -- DB models (IntegrationConfig, MappingConfig, SyncRun), Celery + Redis infra, Fernet encryption, Docker Compose services
+- [ ] 03-02-PLAN.md -- JQ mapping engine, BaseConnector ABC, rate-limited HTTP client, MockConnector, Pydantic schemas, repository
+- [ ] 03-03-PLAN.md -- IntegrationService sync orchestration, REST API endpoints, Celery task wiring, end-to-end sync tests
 
 ### Phase 4: Git Connectors
 **Goal**: Real repository, team, language, and CI data flows automatically from GitLab and GitHub into the catalog as live entities
@@ -154,8 +155,8 @@ Note: Phases 4 and 5 can execute in parallel (both depend on Phase 3, not on eac
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Data Model Foundation | 3/3 | Complete | 2026-03-30 |
-| 2. Entity Engine & API | 3/4 | In Progress|  |
-| 3. Integration Framework | 0/2 | Not started | - |
+| 2. Entity Engine & API | 4/4 | Complete | 2026-03-30 |
+| 3. Integration Framework | 0/3 | Not started | - |
 | 4. Git Connectors | 0/2 | Not started | - |
 | 5. Kubernetes Connector | 0/1 | Not started | - |
 | 6. Knowledge Graph | 0/2 | Not started | - |
