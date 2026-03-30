@@ -70,7 +70,7 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 03-01-PLAN.md -- DB models (IntegrationConfig, MappingConfig, SyncRun), Celery + Redis infra, Fernet encryption, Docker Compose services
+- [x] 03-01-PLAN.md -- DB models (IntegrationConfig, MappingConfig, SyncRun), Celery + Redis infra, Fernet encryption, Docker Compose services
 - [ ] 03-02-PLAN.md -- JQ mapping engine, BaseConnector ABC, rate-limited HTTP client, MockConnector, Pydantic schemas, repository
 - [ ] 03-03-PLAN.md -- IntegrationService sync orchestration, REST API endpoints, Celery task wiring, end-to-end sync tests
 
@@ -156,7 +156,7 @@ Note: Phases 4 and 5 can execute in parallel (both depend on Phase 3, not on eac
 |-------|----------------|--------|-----------|
 | 1. Data Model Foundation | 3/3 | Complete | 2026-03-30 |
 | 2. Entity Engine & API | 4/4 | Complete | 2026-03-30 |
-| 3. Integration Framework | 0/3 | Not started | - |
+| 3. Integration Framework | 1/3 | In Progress|  |
 | 4. Git Connectors | 0/2 | Not started | - |
 | 5. Kubernetes Connector | 0/1 | Not started | - |
 | 6. Knowledge Graph | 0/2 | Not started | - |
