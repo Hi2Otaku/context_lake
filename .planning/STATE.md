@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 04-02-PLAN.md
-last_updated: "2026-03-30T14:36:28.631Z"
+stopped_at: Completed 04-03-PLAN.md
+last_updated: "2026-03-30T14:37:33.219Z"
 last_activity: 2026-03-30
 progress:
   total_phases: 8
@@ -61,7 +61,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 02 P04 | 4min | 3 tasks | 6 files |
 | Phase 03 P02 | 4min | 2 tasks | 9 files |
 | Phase 03 P03 | 24min | 2 tasks | 7 files |
-| Phase 04 P02 | 4min | 2 tasks | 9 files |
+| Phase 04 P03 | 5min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -92,8 +92,9 @@ Recent decisions affecting current work:
 - [Phase 03]: MockConnector uses fixed random seed (42) for reproducible test data
 - [Phase 03]: Celery in-memory broker for tests instead of eager mode to avoid asyncio conflict
 - [Phase 03]: Inline sync execution fallback when Redis unavailable for dev/test
-- [Phase 04]: Per-project sub-resources fetched inline with 100ms delay for rate-limit courtesy
-- [Phase 04]: Languages deduplicated by name across all projects in a single sync run
+- [Phase 04]: Language records use __language_name key for JQ mapping input
+- [Phase 04]: Client-side ISO string comparison for GitHub incremental sync filtering
+- [Phase 04]: 150ms delay between per-repo GitHub API calls for secondary rate limit avoidance
 
 ### Pending Todos
 
@@ -107,6 +108,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-30T14:36:28.627Z
-Stopped at: Completed 04-02-PLAN.md
+Last session: 2026-03-30T14:37:33.215Z
+Stopped at: Completed 04-03-PLAN.md
 Resume file: None

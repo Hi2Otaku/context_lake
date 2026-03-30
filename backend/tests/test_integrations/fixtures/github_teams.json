@@ -1,0 +1,16 @@
+[
+  {
+    "id": 601,
+    "name": "Backend Team",
+    "slug": "backend-team",
+    "description": "Backend developers",
+    "members_count": 5
+  },
+  {
+    "id": 602,
+    "name": "Frontend Team",
+    "slug": "frontend-team",
+    "description": "Frontend developers",
+    "members_count": 4
+  }
+]
