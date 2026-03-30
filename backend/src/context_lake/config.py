@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     pool_size: int = 20
     max_overflow: int = 10
 
+    # JWT authentication settings
+    jwt_secret_key: str = "CHANGE-ME-IN-PRODUCTION"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_hours: int = 24
+
     model_config = SettingsConfigDict(env_file="../.env", env_file_encoding="utf-8")
 
 
