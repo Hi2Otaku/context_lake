@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [ ] **Phase 1: Data Model Foundation** - Blueprint CRUD, property types, relations, cascade behaviors, and PostgreSQL/JSONB storage
 - [ ] **Phase 2: Entity Engine & API** - Entity CRUD with schema validation, REST API endpoints, and JWT authentication
-- [x] **Phase 3: Integration Framework** - Connector plugin architecture, JQ mapping engine, full sync, and incremental polling (completed 2026-03-30)
+- [x] **Phase 3: Integration Framework** - Connector plugin architecture, JQ mapping engine, full sync, and incremental polling (completed 2026-03-30)
 - [ ] **Phase 4: Git Connectors** - GitLab and GitHub connectors syncing repos, teams, languages, and CI status
 - [ ] **Phase 5: Kubernetes Connector** - Kubernetes connector syncing namespaces, deployments, pods, services, and health
 - [ ] **Phase 6: Knowledge Graph** - Neo4j graph construction, dual-store sync, multi-hop traversal, and blast radius analysis
@@ -83,11 +83,12 @@ Plans:
   2. GitHub connector syncs repositories, teams, languages, and CI workflow status as catalog entities with correct blueprint schemas
   3. After a sync run, entities in the catalog reflect the current state of the source Git provider
   4. Connector errors (auth failures, rate limits, network issues) are captured and reported without crashing the sync process
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 04-01: TBD
-- [ ] 04-02: TBD
+- [ ] 04-01-PLAN.md -- Multi-blueprint sync infrastructure, pagination helpers, shared blueprint definitions, default JQ mappings
+- [ ] 04-02-PLAN.md -- GitLab connector implementation with PAT auth, multi-resource fetching, and tests
+- [ ] 04-03-PLAN.md -- GitHub connector implementation with PAT auth, multi-resource fetching, and tests
 
 ### Phase 5: Kubernetes Connector
 **Goal**: Kubernetes infrastructure state (namespaces, deployments, pods, services, health) flows into the catalog as live entities with relations to other catalog objects
@@ -157,7 +158,7 @@ Note: Phases 4 and 5 can execute in parallel (both depend on Phase 3, not on eac
 | 1. Data Model Foundation | 3/3 | Complete | 2026-03-30 |
 | 2. Entity Engine & API | 4/4 | Complete | 2026-03-30 |
 | 3. Integration Framework | 3/3 | Complete   | 2026-03-30 |
-| 4. Git Connectors | 0/2 | Not started | - |
+| 4. Git Connectors | 0/3 | Not started | - |
 | 5. Kubernetes Connector | 0/1 | Not started | - |
 | 6. Knowledge Graph | 0/2 | Not started | - |
 | 7. Semantic Search | 0/1 | Not started | - |
