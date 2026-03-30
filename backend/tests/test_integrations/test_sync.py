@@ -7,7 +7,7 @@ import uuid
 import pytest
 
 from context_lake.blueprints.repository import BlueprintRepository
-from context_lake.blueprints.schemas import BlueprintCreate, SchemaDefinition
+from context_lake.blueprints.schemas import BlueprintCreate, PropertyDefinition, SchemaDefinition
 from context_lake.entities.repository import EntityRepository
 from context_lake.entities.service import EntityService
 from context_lake.integrations.encryption import CredentialEncryptor
@@ -66,8 +66,8 @@ async def test_blueprint(blueprint_repo):
         title="Mock Service",
         schema_=SchemaDefinition(
             properties={
-                "language": {"type": "string"},
-                "tier": {"type": "string"},
+                "language": PropertyDefinition(type="string", title="Language"),
+                "tier": PropertyDefinition(type="string", title="Tier"),
             },
         ),
     )
