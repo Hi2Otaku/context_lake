@@ -10,8 +10,8 @@ progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 13
-  completed_plans: 10
-  percent: 0
+  completed_plans: 11
+  percent: 33
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-03-30)
 ## Current Position
 
 Phase: 4
-Plan: Not started
-Status: Ready to execute
+Plan: 1 of 3 complete
+Status: Executing
 Last activity: 2026-03-30
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [███░░░░░░░] 33%
 
 ## Performance Metrics
 
@@ -61,6 +61,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 02 P04 | 4min | 3 tasks | 6 files |
 | Phase 03 P02 | 4min | 2 tasks | 9 files |
 | Phase 03 P03 | 24min | 2 tasks | 7 files |
+| Phase 04 P01 | 7min | 3 tasks | 21 files |
 
 ## Accumulated Context
 
@@ -91,6 +92,9 @@ Recent decisions affecting current work:
 - [Phase 03]: MockConnector uses fixed random seed (42) for reproducible test data
 - [Phase 03]: Celery in-memory broker for tests instead of eager mode to avoid asyncio conflict
 - [Phase 03]: Inline sync execution fallback when Redis unavailable for dev/test
+- [Phase 04]: MappingConfig.target_blueprint_id overrides IntegrationConfig.target_blueprint_id per-mapping
+- [Phase 04]: execute_sync dispatches by __source_kind with single-mapping backward compat
+- [Phase 04]: Blueprints seeded in dependency order on startup, wrapped in try/except
 
 ### Pending Todos
 
@@ -104,6 +108,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-30T14:19:47.654Z
-Stopped at: Phase 4 planned (3 plans, 2 waves)
-Resume file: .planning/phases/04-git-connectors/04-01-PLAN.md
+Last session: 2026-03-30T14:28:00Z
+Stopped at: Completed 04-01-PLAN.md
+Resume file: .planning/phases/04-git-connectors/04-02-PLAN.md

@@ -86,7 +86,7 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 04-01-PLAN.md -- Multi-blueprint sync infrastructure, pagination helpers, shared blueprint definitions, default JQ mappings
+- [x] 04-01-PLAN.md -- Multi-blueprint sync infrastructure, pagination helpers, shared blueprint definitions, default JQ mappings
 - [ ] 04-02-PLAN.md -- GitLab connector implementation with PAT auth, multi-resource fetching, and tests
 - [ ] 04-03-PLAN.md -- GitHub connector implementation with PAT auth, multi-resource fetching, and tests
 
@@ -158,7 +158,7 @@ Note: Phases 4 and 5 can execute in parallel (both depend on Phase 3, not on eac
 | 1. Data Model Foundation | 3/3 | Complete | 2026-03-30 |
 | 2. Entity Engine & API | 4/4 | Complete | 2026-03-30 |
 | 3. Integration Framework | 3/3 | Complete   | 2026-03-30 |
-| 4. Git Connectors | 0/3 | Not started | - |
+| 4. Git Connectors | 1/3 | In Progress|  |
 | 5. Kubernetes Connector | 0/1 | Not started | - |
 | 6. Knowledge Graph | 0/2 | Not started | - |
 | 7. Semantic Search | 0/1 | Not started | - |
