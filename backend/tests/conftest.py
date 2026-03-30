@@ -57,6 +57,7 @@ def async_engine():
 @pytest.fixture(scope="session", autouse=True)
 async def create_tables(async_engine):
     """Create all database tables in the test database."""
+    from context_lake.auth.models import UserModel  # noqa: F401
     from context_lake.blueprints.models import BlueprintModel  # noqa: F401
     from context_lake.entities.models import EntityModel  # noqa: F401
     from context_lake.relations.models import EntityRelationModel  # noqa: F401
@@ -90,6 +91,56 @@ async def client(db_session: AsyncSession) -> AsyncGenerator[httpx.AsyncClient, 
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app),
         base_url="http://testserver",
+    ) as ac:
+        yield ac
+
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+async def test_user(db_session: AsyncSession):
+    """Create a test user for authentication."""
+    from context_lake.auth.schemas import UserCreate
+    from context_lake.auth.service import AuthService
+
+    service = AuthService(db_session)
+    user = await service.create_user(
+        UserCreate(
+            email="test@example.com",
+            password="testpassword123",
+            full_name="Test User",
+        )
+    )
+    return user
+
+
+@pytest.fixture
+async def auth_headers(test_user) -> dict[str, str]:
+    """Return Authorization headers with a valid JWT for test_user."""
+    from context_lake.auth.service import AuthService
+
+    token = AuthService.create_access_token(data={"sub": test_user.email})
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+async def authenticated_client(
+    db_session: AsyncSession, test_user
+) -> AsyncGenerator[httpx.AsyncClient, None]:
+    """HTTP client with valid auth headers pre-configured."""
+    from context_lake.auth.service import AuthService
+
+    token = AuthService.create_access_token(data={"sub": test_user.email})
+
+    async def override_get_session() -> AsyncGenerator[AsyncSession, None]:
+        yield db_session
+
+    app.dependency_overrides[get_session] = override_get_session
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://testserver",
+        headers={"Authorization": f"Bearer {token}"},
     ) as ac:
         yield ac
 

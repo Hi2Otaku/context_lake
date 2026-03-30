@@ -20,17 +20,17 @@ def _make_blueprint(identifier: str, title: str | None = None, **kwargs):
     return payload
 
 
-async def _create_blueprint(client: httpx.AsyncClient, identifier: str, **kwargs):
+async def _create_blueprint(authenticated_client: httpx.AsyncClient, identifier: str, **kwargs):
     """Create a blueprint and return the response data."""
     payload = _make_blueprint(identifier, **kwargs)
-    resp = await client.post("/api/v1/blueprints", json=payload)
+    resp = await authenticated_client.post("/api/v1/blueprints", json=payload)
     assert resp.status_code == 201, f"Failed to create {identifier}: {resp.text}"
     return resp.json()
 
 
-async def test_create_relation_single(client: httpx.AsyncClient):
+async def test_create_relation_single(authenticated_client: httpx.AsyncClient):
     """Blueprint with many=false relation validates."""
-    await _create_blueprint(client, "rel-target-single")
+    await _create_blueprint(authenticated_client, "rel-target-single")
     payload = _make_blueprint(
         "rel-source-single",
         relations={
@@ -42,13 +42,13 @@ async def test_create_relation_single(client: httpx.AsyncClient):
             }
         },
     )
-    resp = await client.post("/api/v1/blueprints", json=payload)
+    resp = await authenticated_client.post("/api/v1/blueprints", json=payload)
     assert resp.status_code == 201
 
 
-async def test_create_relation_many(client: httpx.AsyncClient):
+async def test_create_relation_many(authenticated_client: httpx.AsyncClient):
     """Blueprint with many=true relation validates."""
-    await _create_blueprint(client, "rel-target-many")
+    await _create_blueprint(authenticated_client, "rel-target-many")
     payload = _make_blueprint(
         "rel-source-many",
         relations={
@@ -60,13 +60,13 @@ async def test_create_relation_many(client: httpx.AsyncClient):
             }
         },
     )
-    resp = await client.post("/api/v1/blueprints", json=payload)
+    resp = await authenticated_client.post("/api/v1/blueprints", json=payload)
     assert resp.status_code == 201
 
 
-async def test_create_relation_required(client: httpx.AsyncClient):
+async def test_create_relation_required(authenticated_client: httpx.AsyncClient):
     """Blueprint with required=true relation validates."""
-    await _create_blueprint(client, "rel-target-req")
+    await _create_blueprint(authenticated_client, "rel-target-req")
     payload = _make_blueprint(
         "rel-source-req",
         relations={
@@ -78,13 +78,13 @@ async def test_create_relation_required(client: httpx.AsyncClient):
             }
         },
     )
-    resp = await client.post("/api/v1/blueprints", json=payload)
+    resp = await authenticated_client.post("/api/v1/blueprints", json=payload)
     assert resp.status_code == 201
 
 
-async def test_create_relation_optional(client: httpx.AsyncClient):
+async def test_create_relation_optional(authenticated_client: httpx.AsyncClient):
     """Blueprint with required=false relation validates."""
-    await _create_blueprint(client, "rel-target-opt")
+    await _create_blueprint(authenticated_client, "rel-target-opt")
     payload = _make_blueprint(
         "rel-source-opt",
         relations={
@@ -96,15 +96,15 @@ async def test_create_relation_optional(client: httpx.AsyncClient):
             }
         },
     )
-    resp = await client.post("/api/v1/blueprints", json=payload)
+    resp = await authenticated_client.post("/api/v1/blueprints", json=payload)
     assert resp.status_code == 201
 
 
-async def test_reverse_relation_auto_created(client: httpx.AsyncClient):
+async def test_reverse_relation_auto_created(authenticated_client: httpx.AsyncClient):
     """Create A with relation to B, verify B now has reverse relation pointing to A."""
-    await _create_blueprint(client, "rev-target")
+    await _create_blueprint(authenticated_client, "rev-target")
     await _create_blueprint(
-        client,
+        authenticated_client,
         "rev-source",
         relations={
             "depends_on": {
@@ -116,7 +116,7 @@ async def test_reverse_relation_auto_created(client: httpx.AsyncClient):
         },
     )
 
-    resp = await client.get("/api/v1/blueprints/rev-target")
+    resp = await authenticated_client.get("/api/v1/blueprints/rev-target")
     assert resp.status_code == 200
     target_data = resp.json()
     # Should have a reverse relation pointing back to rev-source
@@ -126,11 +126,11 @@ async def test_reverse_relation_auto_created(client: httpx.AsyncClient):
     ), f"Expected reverse relation on rev-target: {target_data['relations']}"
 
 
-async def test_reverse_relation_custom_name(client: httpx.AsyncClient):
+async def test_reverse_relation_custom_name(authenticated_client: httpx.AsyncClient):
     """Relation with reverse_name='custom' creates that named reverse on target."""
-    await _create_blueprint(client, "cust-target")
+    await _create_blueprint(authenticated_client, "cust-target")
     await _create_blueprint(
-        client,
+        authenticated_client,
         "cust-source",
         relations={
             "uses": {
@@ -143,17 +143,17 @@ async def test_reverse_relation_custom_name(client: httpx.AsyncClient):
         },
     )
 
-    resp = await client.get("/api/v1/blueprints/cust-target")
+    resp = await authenticated_client.get("/api/v1/blueprints/cust-target")
     target_data = resp.json()
     assert "custom_reverse" in target_data["relations"]
     assert target_data["relations"]["custom_reverse"]["target"] == "cust-source"
 
 
-async def test_reverse_relation_auto_name(client: httpx.AsyncClient):
+async def test_reverse_relation_auto_name(authenticated_client: httpx.AsyncClient):
     """Without reverse_name, auto-generated name is the source blueprint identifier."""
-    await _create_blueprint(client, "autoname-target")
+    await _create_blueprint(authenticated_client, "autoname-target")
     await _create_blueprint(
-        client,
+        authenticated_client,
         "autoname-source",
         relations={
             "depends_on": {
@@ -165,18 +165,18 @@ async def test_reverse_relation_auto_name(client: httpx.AsyncClient):
         },
     )
 
-    resp = await client.get("/api/v1/blueprints/autoname-target")
+    resp = await authenticated_client.get("/api/v1/blueprints/autoname-target")
     target_data = resp.json()
     # Auto-generated name should be the source identifier
     assert "autoname-source" in target_data["relations"]
 
 
-async def test_reverse_relation_collision_handled(client: httpx.AsyncClient):
+async def test_reverse_relation_collision_handled(authenticated_client: httpx.AsyncClient):
     """Two relations from different sources to same target: second gets _via_ suffix."""
-    await _create_blueprint(client, "collision-target")
+    await _create_blueprint(authenticated_client, "collision-target")
     # First source creates reverse named "collision-src-a"
     await _create_blueprint(
-        client,
+        authenticated_client,
         "collision-src-a",
         relations={
             "uses": {
@@ -197,7 +197,7 @@ async def test_reverse_relation_collision_handled(client: httpx.AsyncClient):
     # since identifiers are unique. The collision happens when same source has 2 relations to same target.
 
     # Update collision-src-a to add a second relation to collision-target
-    resp = await client.put(
+    resp = await authenticated_client.put(
         "/api/v1/blueprints/collision-src-a",
         json={
             "relations": {
@@ -218,7 +218,7 @@ async def test_reverse_relation_collision_handled(client: httpx.AsyncClient):
     )
     assert resp.status_code == 200
 
-    target_resp = await client.get("/api/v1/blueprints/collision-target")
+    target_resp = await authenticated_client.get("/api/v1/blueprints/collision-target")
     target_data = target_resp.json()
     relations = target_data["relations"]
     # Should have "collision-src-a" and "collision-src-a_via_deploys_to" (or similar)
@@ -229,9 +229,9 @@ async def test_reverse_relation_collision_handled(client: httpx.AsyncClient):
     assert len(reverse_names) == 2, f"Expected 2 reverse relations, got: {reverse_names}"
 
 
-async def test_cascade_default_restrict(client: httpx.AsyncClient):
+async def test_cascade_default_restrict(authenticated_client: httpx.AsyncClient):
     """Relation without explicit on_delete defaults to RESTRICT (D-07)."""
-    await _create_blueprint(client, "cascade-target")
+    await _create_blueprint(authenticated_client, "cascade-target")
     payload = _make_blueprint(
         "cascade-source",
         relations={
@@ -244,15 +244,15 @@ async def test_cascade_default_restrict(client: httpx.AsyncClient):
             }
         },
     )
-    resp = await client.post("/api/v1/blueprints", json=payload)
+    resp = await authenticated_client.post("/api/v1/blueprints", json=payload)
     assert resp.status_code == 201
     data = resp.json()
     assert data["relations"]["uses"]["on_delete"] == "RESTRICT"
 
 
-async def test_cascade_values_accepted(client: httpx.AsyncClient):
+async def test_cascade_values_accepted(authenticated_client: httpx.AsyncClient):
     """All four cascade values accepted: CASCADE, SET_NULL, RESTRICT, DETACH."""
-    await _create_blueprint(client, "cascade-val-target")
+    await _create_blueprint(authenticated_client, "cascade-val-target")
 
     for cascade_val in ["CASCADE", "SET_NULL", "RESTRICT", "DETACH"]:
         ident = f"cascade-val-{cascade_val.lower().replace('_', '-')}"
@@ -268,13 +268,13 @@ async def test_cascade_values_accepted(client: httpx.AsyncClient):
                 }
             },
         )
-        resp = await client.post("/api/v1/blueprints", json=payload)
+        resp = await authenticated_client.post("/api/v1/blueprints", json=payload)
         assert resp.status_code == 201, f"Failed for {cascade_val}: {resp.text}"
 
 
-async def test_cascade_invalid_rejected(client: httpx.AsyncClient):
+async def test_cascade_invalid_rejected(authenticated_client: httpx.AsyncClient):
     """Invalid on_delete value rejected with 422."""
-    await _create_blueprint(client, "cascade-invalid-target")
+    await _create_blueprint(authenticated_client, "cascade-invalid-target")
     payload = _make_blueprint(
         "cascade-invalid-source",
         relations={
@@ -287,15 +287,15 @@ async def test_cascade_invalid_rejected(client: httpx.AsyncClient):
             }
         },
     )
-    resp = await client.post("/api/v1/blueprints", json=payload)
+    resp = await authenticated_client.post("/api/v1/blueprints", json=payload)
     assert resp.status_code == 422
 
 
-async def test_delete_blueprint_with_dependents_blocked(client: httpx.AsyncClient):
+async def test_delete_blueprint_with_dependents_blocked(authenticated_client: httpx.AsyncClient):
     """Blueprint targeted by another's forward relation cannot be deleted."""
-    await _create_blueprint(client, "dep-target")
+    await _create_blueprint(authenticated_client, "dep-target")
     await _create_blueprint(
-        client,
+        authenticated_client,
         "dep-source",
         relations={
             "uses": {
@@ -308,17 +308,17 @@ async def test_delete_blueprint_with_dependents_blocked(client: httpx.AsyncClien
     )
 
     # Try to delete the target -- should be blocked
-    resp = await client.delete("/api/v1/blueprints/dep-target")
+    resp = await authenticated_client.delete("/api/v1/blueprints/dep-target")
     assert resp.status_code == 409
 
 
-async def test_circular_relation_warning(client: httpx.AsyncClient):
+async def test_circular_relation_warning(authenticated_client: httpx.AsyncClient):
     """A->B and B->A circular relations are allowed (D-08)."""
-    await _create_blueprint(client, "circ-a")
-    await _create_blueprint(client, "circ-b")
+    await _create_blueprint(authenticated_client, "circ-a")
+    await _create_blueprint(authenticated_client, "circ-b")
 
     # A -> B
-    resp1 = await client.put(
+    resp1 = await authenticated_client.put(
         "/api/v1/blueprints/circ-a",
         json={
             "relations": {
@@ -334,7 +334,7 @@ async def test_circular_relation_warning(client: httpx.AsyncClient):
     assert resp1.status_code == 200
 
     # B -> A (forward relation, not just the auto-generated reverse)
-    resp2 = await client.put(
+    resp2 = await authenticated_client.put(
         "/api/v1/blueprints/circ-b",
         json={
             "relations": {
@@ -358,11 +358,11 @@ async def test_circular_relation_warning(client: httpx.AsyncClient):
     assert resp2.status_code == 200
 
 
-async def test_delete_blueprint_removes_reverse_relations(client: httpx.AsyncClient):
+async def test_delete_blueprint_removes_reverse_relations(authenticated_client: httpx.AsyncClient):
     """Deleting A removes reverse relations A created on B."""
-    await _create_blueprint(client, "rm-target")
+    await _create_blueprint(authenticated_client, "rm-target")
     await _create_blueprint(
-        client,
+        authenticated_client,
         "rm-source",
         relations={
             "uses": {
@@ -375,7 +375,7 @@ async def test_delete_blueprint_removes_reverse_relations(client: httpx.AsyncCli
     )
 
     # Verify B has reverse relation
-    resp1 = await client.get("/api/v1/blueprints/rm-target")
+    resp1 = await authenticated_client.get("/api/v1/blueprints/rm-target")
     assert any(
         v.get("_source_blueprint") == "rm-source"
         for v in resp1.json()["relations"].values()
@@ -383,11 +383,11 @@ async def test_delete_blueprint_removes_reverse_relations(client: httpx.AsyncCli
     )
 
     # Delete source
-    resp2 = await client.delete("/api/v1/blueprints/rm-source")
+    resp2 = await authenticated_client.delete("/api/v1/blueprints/rm-source")
     assert resp2.status_code == 204
 
     # Verify reverse relation is gone
-    resp3 = await client.get("/api/v1/blueprints/rm-target")
+    resp3 = await authenticated_client.get("/api/v1/blueprints/rm-target")
     for v in resp3.json()["relations"].values():
         if isinstance(v, dict):
             assert v.get("_source_blueprint") != "rm-source"

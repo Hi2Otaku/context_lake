@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from context_lake.exceptions import ProblemDetail, problem_detail_handler
 
@@ -26,9 +26,14 @@ def create_app() -> FastAPI:
     )
     app.add_exception_handler(ProblemDetail, problem_detail_handler)
 
+    from context_lake.auth.dependencies import get_current_user
+    from context_lake.auth.router import router as auth_router
     from context_lake.blueprints.router import router as blueprint_router
 
-    app.include_router(blueprint_router)
+    # Auth endpoints are public (token + register)
+    app.include_router(auth_router)
+    # Blueprint endpoints require JWT authentication
+    app.include_router(blueprint_router, dependencies=[Depends(get_current_user)])
 
     return app
 
