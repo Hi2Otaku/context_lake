@@ -60,6 +60,7 @@ async def create_tables(async_engine):
     from context_lake.auth.models import UserModel  # noqa: F401
     from context_lake.blueprints.models import BlueprintModel  # noqa: F401
     from context_lake.entities.models import EntityModel  # noqa: F401
+    from context_lake.integrations.models import IntegrationConfig, MappingConfig, SyncRun  # noqa: F401
     from context_lake.relations.models import EntityRelationModel  # noqa: F401
 
     async with async_engine.begin() as conn:

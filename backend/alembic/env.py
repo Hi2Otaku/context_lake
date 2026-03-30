@@ -12,6 +12,7 @@ from alembic import context
 from context_lake.database import Base
 from context_lake.blueprints.models import BlueprintModel  # noqa: F401
 from context_lake.entities.models import EntityModel  # noqa: F401
+from context_lake.integrations.models import IntegrationConfig, MappingConfig, SyncRun  # noqa: F401
 from context_lake.relations.models import EntityRelationModel  # noqa: F401
 
 # this is the Alembic Config object, which provides

@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_hours: int = 24
 
+    # Redis / Celery
+    redis_url: str = "redis://localhost:6379/0"
+
+    # Credential encryption
+    fernet_key: str = "CHANGE-ME-generate-with-Fernet.generate_key()"
+
     model_config = SettingsConfigDict(env_file="../.env", env_file_encoding="utf-8")
 
 

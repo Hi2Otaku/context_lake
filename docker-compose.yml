@@ -31,6 +31,47 @@ services:
     image: redis:7-alpine
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  celery-worker:
+    build:
+      context: ./backend
+    command: celery -A context_lake.celery_app worker --loglevel=info --pool=prefork --concurrency=2
+    volumes:
+      - ./backend/src:/app/src
+    environment:
+      DATABASE_URL: postgresql+asyncpg://context_lake:dev_password@postgres:5432/context_lake
+      DATABASE_SYNC_URL: postgresql://context_lake:dev_password@postgres:5432/context_lake
+      REDIS_URL: redis://redis:6379/0
+      FERNET_KEY: CHANGE-ME-generate-with-Fernet.generate_key()
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    profiles:
+      - full
+
+  celery-beat:
+    build:
+      context: ./backend
+    command: celery -A context_lake.celery_app beat --loglevel=info
+    volumes:
+      - ./backend/src:/app/src
+    environment:
+      DATABASE_URL: postgresql+asyncpg://context_lake:dev_password@postgres:5432/context_lake
+      DATABASE_SYNC_URL: postgresql://context_lake:dev_password@postgres:5432/context_lake
+      REDIS_URL: redis://redis:6379/0
+      FERNET_KEY: CHANGE-ME-generate-with-Fernet.generate_key()
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     profiles:
       - full
 

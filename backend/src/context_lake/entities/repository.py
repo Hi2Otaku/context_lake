@@ -1,5 +1,7 @@
 """Data access layer for Entity CRUD operations."""
 
+from __future__ import annotations
+
 import uuid
 
 from sqlalchemy import delete, select
