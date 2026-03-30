@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-02-PLAN.md
-last_updated: "2026-03-30T08:32:01.259Z"
+stopped_at: Completed 02-01-PLAN.md
+last_updated: "2026-03-30T08:33:09.944Z"
 last_activity: 2026-03-30
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 6
-  completed_plans: 4
+  completed_plans: 5
   percent: 0
 ---
 
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-03-30)
 ## Current Position
 
 Phase: 02 (entity-engine-api) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-03-30
 
@@ -56,6 +56,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P02 | 10min | 2 tasks | 15 files |
 | Phase 01 P03 | 5min | 1 tasks | 6 files |
 | Phase 02 P02 | 4min | 2 tasks | 9 files |
+| Phase 02 P01 | 5min | 2 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -76,6 +77,9 @@ Recent decisions affecting current work:
 - [Phase 01]: Incoming relations check source blueprint for on_delete; outgoing RESTRICT only blocks if required
 - [Phase 02]: MutableList.as_mutable(JSONB) for owner column to track in-place list mutations
 - [Phase 02]: Defense-in-depth owner enforcement: Pydantic min_length=1 + service-layer check
+- [Phase 02]: HS256 symmetric JWT with 24-hour expiry via PyJWT
+- [Phase 02]: bcrypt via pwdlib for password hashing (replaces passlib)
+- [Phase 02]: Router-level Depends(get_current_user) for protecting routes
 
 ### Pending Todos
 
@@ -89,6 +93,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-30T08:32:01.255Z
-Stopped at: Completed 02-02-PLAN.md
+Last session: 2026-03-30T08:33:09.940Z
+Stopped at: Completed 02-01-PLAN.md
 Resume file: None

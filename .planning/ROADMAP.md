@@ -53,7 +53,7 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 02-01-PLAN.md -- JWT auth module: UserModel, PyJWT + pwdlib[bcrypt], token endpoint, get_current_user dependency
+- [x] 02-01-PLAN.md -- JWT auth module: UserModel, PyJWT + pwdlib[bcrypt], token endpoint, get_current_user dependency
 - [x] 02-02-PLAN.md -- Entity CRUD service: schemas, repository extension, schema validation, owner enforcement, team->owner migration
 - [ ] 02-03-PLAN.md -- Entity router, Search endpoint, wire all routes with JWT auth, API integration tests
 
@@ -153,7 +153,7 @@ Note: Phases 4 and 5 can execute in parallel (both depend on Phase 3, not on eac
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Data Model Foundation | 3/3 | Complete | 2026-03-30 |
-| 2. Entity Engine & API | 0/3 | Planned | - |
+| 2. Entity Engine & API | 2/3 | In Progress|  |
 | 3. Integration Framework | 0/2 | Not started | - |
 | 4. Git Connectors | 0/2 | Not started | - |
 | 5. Kubernetes Connector | 0/1 | Not started | - |
