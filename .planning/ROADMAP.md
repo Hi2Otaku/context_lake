@@ -37,7 +37,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 Plans:
 - [x] 01-01-PLAN.md -- Project scaffolding, Docker Compose, SQLAlchemy models, Alembic migrations, shared infrastructure
-- [ ] 01-02-PLAN.md -- Blueprint CRUD API with relation support, reverse relations, cascade logic, and tests
+- [x] 01-02-PLAN.md -- Blueprint CRUD API with relation support, reverse relations, cascade logic, and tests
 
 ### Phase 2: Entity Engine & API
 **Goal**: Users can create and manage catalog entities that conform to blueprint schemas, exposed through authenticated REST endpoints

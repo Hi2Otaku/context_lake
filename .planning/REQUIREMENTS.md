@@ -9,11 +9,11 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Data Model Engine
 
-- [ ] **DMOD-01**: User can create, read, update, and delete Blueprint definitions at runtime via API
-- [ ] **DMOD-02**: Blueprints support property types: string, number, boolean, array, object, and format variants (url, email, datetime, markdown, user, team, enum)
-- [ ] **DMOD-03**: User can define relations between blueprints (single/many, required/optional)
-- [ ] **DMOD-04**: System auto-generates reverse relations when a forward relation is defined
-- [ ] **DMOD-05**: System enforces cascade behaviors on entity deletion (CASCADE, SET NULL, RESTRICT, DETACH)
+- [x] **DMOD-01**: User can create, read, update, and delete Blueprint definitions at runtime via API
+- [x] **DMOD-02**: Blueprints support property types: string, number, boolean, array, object, and format variants (url, email, datetime, markdown, user, team, enum)
+- [x] **DMOD-03**: User can define relations between blueprints (single/many, required/optional)
+- [x] **DMOD-04**: System auto-generates reverse relations when a forward relation is defined
+- [x] **DMOD-05**: System enforces cascade behaviors on entity deletion (CASCADE, SET NULL, RESTRICT, DETACH)
 - [ ] **DMOD-06**: User can create, read, update, and delete entities conforming to blueprint schemas
 - [ ] **DMOD-07**: System validates entity properties against blueprint schema on every write
 - [ ] **DMOD-08**: Every entity has an owner (team or user) as a required relation
@@ -98,11 +98,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DMOD-01 | Phase 1 | Pending |
-| DMOD-02 | Phase 1 | Pending |
-| DMOD-03 | Phase 1 | Pending |
-| DMOD-04 | Phase 1 | Pending |
-| DMOD-05 | Phase 1 | Pending |
+| DMOD-01 | Phase 1 | Complete |
+| DMOD-02 | Phase 1 | Complete |
+| DMOD-03 | Phase 1 | Complete |
+| DMOD-04 | Phase 1 | Complete |
+| DMOD-05 | Phase 1 | Complete |
 | DMOD-06 | Phase 2 | Pending |
 | DMOD-07 | Phase 2 | Pending |
 | DMOD-08 | Phase 2 | Pending |
