@@ -1,0 +1,18 @@
+[
+  {
+    "id": 1,
+    "username": "dev1",
+    "name": "Developer One",
+    "access_level": 30,
+    "state": "active",
+    "web_url": "https://gitlab.com/dev1"
+  },
+  {
+    "id": 2,
+    "username": "dev2",
+    "name": "Developer Two",
+    "access_level": 40,
+    "state": "active",
+    "web_url": "https://gitlab.com/dev2"
+  }
+]

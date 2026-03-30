@@ -1,0 +1,9 @@
+{
+  "id": 50,
+  "name": "testgroup",
+  "path": "testgroup",
+  "web_url": "https://gitlab.com/groups/testgroup",
+  "description": "Test group for integration testing",
+  "full_path": "testgroup",
+  "visibility": "private"
+}
