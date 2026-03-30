@@ -14,9 +14,9 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **DMOD-03**: User can define relations between blueprints (single/many, required/optional)
 - [x] **DMOD-04**: System auto-generates reverse relations when a forward relation is defined
 - [x] **DMOD-05**: System enforces cascade behaviors on entity deletion (CASCADE, SET NULL, RESTRICT, DETACH)
-- [ ] **DMOD-06**: User can create, read, update, and delete entities conforming to blueprint schemas
-- [ ] **DMOD-07**: System validates entity properties against blueprint schema on every write
-- [ ] **DMOD-08**: Every entity has an owner (team or user) as a required relation
+- [x] **DMOD-06**: User can create, read, update, and delete entities conforming to blueprint schemas
+- [x] **DMOD-07**: System validates entity properties against blueprint schema on every write
+- [x] **DMOD-08**: Every entity has an owner (team or user) as a required relation
 - [x] **DMOD-09**: System stores entities in PostgreSQL with JSONB properties column
 
 ### Integration Framework
@@ -103,9 +103,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DMOD-03 | Phase 1 | Complete |
 | DMOD-04 | Phase 1 | Complete |
 | DMOD-05 | Phase 1 | Complete |
-| DMOD-06 | Phase 2 | Pending |
-| DMOD-07 | Phase 2 | Pending |
-| DMOD-08 | Phase 2 | Pending |
+| DMOD-06 | Phase 2 | Complete |
+| DMOD-07 | Phase 2 | Complete |
+| DMOD-08 | Phase 2 | Complete |
 | DMOD-09 | Phase 1 | Complete |
 | INTG-01 | Phase 3 | Pending |
 | INTG-02 | Phase 4 | Pending |
