@@ -1,0 +1,45 @@
+import uuid
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.ext.mutable import MutableDict
+from sqlalchemy.orm import Mapped, mapped_column
+
+from context_lake.database import Base
+
+
+class EntityModel(Base):
+    """SQLAlchemy model for entities conforming to a Blueprint.
+
+    Properties are stored as JSONB and validated at the application layer
+    against the Blueprint's schema definition.
+    """
+
+    __tablename__ = "entities"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    blueprint_id: Mapped[str] = mapped_column(
+        String(255), ForeignKey("blueprints.identifier"), nullable=False
+    )
+    identifier: Mapped[str] = mapped_column(String(500), nullable=False)
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    team: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    properties: Mapped[dict] = mapped_column(
+        MutableDict.as_mutable(JSONB), nullable=False, server_default="{}"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "blueprint_id", "identifier", name="uq_entity_blueprint_identifier"
+        ),
+    )
