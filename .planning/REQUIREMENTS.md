@@ -1,0 +1,136 @@
+# Requirements: Context Lake — Internal Developer Portal
+
+**Defined:** 2026-03-30
+**Core Value:** A unified, automatically-synced catalog of all software entities and their relationships, queryable as a knowledge graph for impact analysis and dependency understanding.
+
+## v1 Requirements
+
+Requirements for initial release. Each maps to roadmap phases.
+
+### Data Model Engine
+
+- [ ] **DMOD-01**: User can create, read, update, and delete Blueprint definitions at runtime via API
+- [ ] **DMOD-02**: Blueprints support property types: string, number, boolean, array, object, and format variants (url, email, datetime, markdown, user, team, enum)
+- [ ] **DMOD-03**: User can define relations between blueprints (single/many, required/optional)
+- [ ] **DMOD-04**: System auto-generates reverse relations when a forward relation is defined
+- [ ] **DMOD-05**: System enforces cascade behaviors on entity deletion (CASCADE, SET NULL, RESTRICT, DETACH)
+- [ ] **DMOD-06**: User can create, read, update, and delete entities conforming to blueprint schemas
+- [ ] **DMOD-07**: System validates entity properties against blueprint schema on every write
+- [ ] **DMOD-08**: Every entity has an owner (team or user) as a required relation
+- [ ] **DMOD-09**: System stores entities in PostgreSQL with JSONB properties column
+
+### Integration Framework
+
+- [ ] **INTG-01**: Connector base class with hooks for auth, fetch, error handling, normalization, and state tracking
+- [ ] **INTG-02**: GitLab connector syncs repositories, teams, languages, and CI status as catalog entities
+- [ ] **INTG-03**: GitHub connector syncs repositories, teams, languages, and CI status as catalog entities
+- [ ] **INTG-04**: Kubernetes connector syncs namespaces, deployments, pods, services, and health status
+- [ ] **INTG-05**: JQ-based mapping engine transforms raw source data into entities using configurable JQ expressions
+- [ ] **INTG-06**: Full sync fetches all data from a source system on initial connection
+- [ ] **INTG-07**: Incremental polling sync fetches only changes since last sync at configurable intervals
+
+### Knowledge Graph
+
+- [ ] **GRPH-01**: System constructs a Neo4j knowledge graph from all catalog entities and relations
+- [ ] **GRPH-02**: Graph supports multi-hop dependency traversal queries (configurable depth 1-5)
+- [ ] **GRPH-03**: User can run blast radius / impact analysis queries ("what breaks if X goes down?")
+- [ ] **GRPH-04**: System maintains consistency between PostgreSQL and Neo4j via event-driven sync
+- [ ] **GRPH-05**: System generates vector embeddings for entity metadata to enable semantic search
+- [ ] **GRPH-06**: User can search entities using natural language queries via semantic similarity
+
+### API & Web UI
+
+- [ ] **APUI-01**: REST API exposes endpoints for Blueprint CRUD, Entity CRUD, Relations, and Search
+- [ ] **APUI-02**: JWT-based authentication protects all API endpoints
+- [ ] **APUI-03**: Catalog browser with table view, sorting, filtering, and pagination
+- [ ] **APUI-04**: Entity detail page showing all properties, relations, and related entities (clickable navigation)
+- [ ] **APUI-05**: Global search across all entities with structured filters
+
+## v2 Requirements
+
+Deferred to future release. Tracked but not in current roadmap.
+
+### Data Model (Advanced)
+
+- **DMOD-10**: Mirror properties — pull values from related entities for display
+- **DMOD-11**: Aggregation/calculation properties (count, avg, sum, min, max across relations)
+- **DMOD-12**: Schema migration engine — validate impact of blueprint changes on existing entities
+- **DMOD-13**: Blueprint versioning — track schema changes over time
+
+### Integration (Advanced)
+
+- **INTG-08**: Entity provenance — property-level source tracking with conflict resolution
+- **INTG-09**: Webhook/real-time sync from source systems
+- **INTG-10**: JQ mapping playground/tester in UI
+
+### API & UI (Advanced)
+
+- **APUI-06**: Graph query API endpoint (expose traversal queries via REST)
+- **APUI-07**: Interactive graph visualization in the UI
+- **APUI-08**: Visual blueprint editor (form-based blueprint creation)
+- **APUI-09**: Dashboard/widget system with customizable views
+
+### Knowledge Graph (Advanced)
+
+- **GRPH-07**: Temporal graph queries (historical graph state for post-incident analysis)
+
+## Out of Scope
+
+Explicitly excluded. Documented to prevent scope creep.
+
+| Feature | Reason |
+|---------|--------|
+| MCP interface for AI agents | AI agents not in current scope — build graph foundation first |
+| Scorecard & Policy Engine | Get catalog data right before measuring compliance |
+| Self-service Actions | Read-path excellence first; actions operate on incomplete context otherwise |
+| Full RBAC (entity-level permissions) | Massive query complexity; basic JWT auth sufficient for single-org |
+| SSO/SAML | Enterprise feature; JWT auth sufficient for v1 |
+| Cloud provider connectors (AWS/GCP/Azure) | Massive scope per provider; start with Git + K8s |
+| ArgoCD connector | Deferred to next connector batch |
+| Jira/Datadog/SonarQube connectors | Deferred to future milestone |
+| Multi-tenant isolation | Single-org deployment |
+| YAML-as-source-of-truth (Backstage style) | Creates adoption friction and data staleness |
+| Plugin marketplace / UI extensions | Connector extensibility sufficient; keep UI coherent |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| DMOD-01 | TBD | Pending |
+| DMOD-02 | TBD | Pending |
+| DMOD-03 | TBD | Pending |
+| DMOD-04 | TBD | Pending |
+| DMOD-05 | TBD | Pending |
+| DMOD-06 | TBD | Pending |
+| DMOD-07 | TBD | Pending |
+| DMOD-08 | TBD | Pending |
+| DMOD-09 | TBD | Pending |
+| INTG-01 | TBD | Pending |
+| INTG-02 | TBD | Pending |
+| INTG-03 | TBD | Pending |
+| INTG-04 | TBD | Pending |
+| INTG-05 | TBD | Pending |
+| INTG-06 | TBD | Pending |
+| INTG-07 | TBD | Pending |
+| GRPH-01 | TBD | Pending |
+| GRPH-02 | TBD | Pending |
+| GRPH-03 | TBD | Pending |
+| GRPH-04 | TBD | Pending |
+| GRPH-05 | TBD | Pending |
+| GRPH-06 | TBD | Pending |
+| APUI-01 | TBD | Pending |
+| APUI-02 | TBD | Pending |
+| APUI-03 | TBD | Pending |
+| APUI-04 | TBD | Pending |
+| APUI-05 | TBD | Pending |
+
+**Coverage:**
+- v1 requirements: 27 total
+- Mapped to phases: 0
+- Unmapped: 27
+
+---
+*Requirements defined: 2026-03-30*
+*Last updated: 2026-03-30 after initial definition*
