@@ -30,6 +30,7 @@ def create_app() -> FastAPI:
     from context_lake.auth.router import router as auth_router
     from context_lake.blueprints.router import router as blueprint_router
     from context_lake.entities.router import router as entity_router
+    from context_lake.relations.router import router as relation_router
     from context_lake.search.router import router as search_router
 
     # Auth endpoints are public (token + register)
@@ -38,6 +39,7 @@ def create_app() -> FastAPI:
     app.include_router(blueprint_router, dependencies=[Depends(get_current_user)])
     app.include_router(entity_router, dependencies=[Depends(get_current_user)])
     app.include_router(search_router, dependencies=[Depends(get_current_user)])
+    app.include_router(relation_router, dependencies=[Depends(get_current_user)])
 
     return app
 
