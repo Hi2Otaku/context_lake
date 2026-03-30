@@ -12,13 +12,11 @@ A unified, automatically-synced catalog of all software entities and their relat
 
 ### Validated
 
-(None yet — ship to validate)
+- ✓ Dynamic Blueprint CRUD — define entity types, properties, and relations at runtime — Phase 1
+- ✓ Property types — string, number, boolean, array, object, and format variants (url, email, datetime, markdown, user, team) — Phase 1
+- ✓ Relation Engine — single/many, required/optional, reverse relations, cascade behaviors — Phase 1
 
 ### Active
-
-- [ ] Dynamic Blueprint CRUD — define entity types, properties, and relations at runtime
-- [ ] Property types — string, number, boolean, array, object, and format variants (url, email, datetime, markdown, user, team)
-- [ ] Relation Engine — single/many, required/optional, reverse relations, cascade behaviors
 - [ ] Derived Properties — mirror properties and calculation properties (count, avg, sum, min, max)
 - [ ] Schema validation pipeline — syntax validation, relation validation, migration checks, cache invalidation
 - [ ] Entity CRUD with JSONB storage — create, read, update, delete entities conforming to blueprints
