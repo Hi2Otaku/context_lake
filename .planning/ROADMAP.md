@@ -38,7 +38,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 Plans:
 - [x] 01-01-PLAN.md -- Project scaffolding, Docker Compose, SQLAlchemy models, Alembic migrations, shared infrastructure
 - [x] 01-02-PLAN.md -- Blueprint CRUD API with relation support, reverse relations, cascade logic, and tests
-- [ ] 01-03-PLAN.md -- Gap closure: entity deletion service with cascade behavior enforcement (RESTRICT, CASCADE, SET_NULL, DETACH)
+- [x] 01-03-PLAN.md -- Gap closure: entity deletion service with cascade behavior enforcement (RESTRICT, CASCADE, SET_NULL, DETACH)
 
 ### Phase 2: Entity Engine & API
 **Goal**: Users can create and manage catalog entities that conform to blueprint schemas, exposed through authenticated REST endpoints
