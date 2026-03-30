@@ -7,7 +7,7 @@ wave_0_complete: false
 created: 2026-03-30
 ---
 
-# Phase 03 — Validation Strategy
+# Phase 03 -- Validation Strategy
 
 > Per-phase validation contract for feedback sampling during execution.
 
@@ -21,6 +21,7 @@ created: 2026-03-30
 | **Config file** | `backend/pyproject.toml` (pytest section) |
 | **Quick run command** | `cd backend && uv run pytest tests/ -x -q --timeout=30` |
 | **Full suite command** | `cd backend && uv run pytest tests/ -v --timeout=60` |
+| **Lint command** | `cd backend && uv run ruff check src/ tests/` |
 | **Estimated runtime** | ~15 seconds |
 
 ---
@@ -38,25 +39,25 @@ created: 2026-03-30
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 03-01-01 | 01 | 1 | INTG-01 | unit | `uv run pytest tests/test_integrations_models.py -v` | ❌ W0 | ⬜ pending |
-| 03-01-02 | 01 | 1 | INTG-01 | integration | `uv run pytest tests/test_celery_tasks.py -v` | ❌ W0 | ⬜ pending |
-| 03-02-01 | 02 | 2 | INTG-05 | unit | `uv run pytest tests/test_jq_mapping.py -v` | ❌ W0 | ⬜ pending |
-| 03-02-02 | 02 | 2 | INTG-05 | unit | `uv run pytest tests/test_mapping_validation.py -v` | ❌ W0 | ⬜ pending |
-| 03-03-01 | 03 | 2 | INTG-06, INTG-07 | integration | `uv run pytest tests/test_connector_sync.py -v` | ❌ W0 | ⬜ pending |
-| 03-04-01 | 04 | 3 | INTG-01 | e2e | `uv run pytest tests/test_mock_connector_e2e.py -v` | ❌ W0 | ⬜ pending |
+| 03-01-01 | 01 | 1 | INTG-01 | unit | `uv run pytest tests/test_integrations/test_models.py -v` | W0 | pending |
+| 03-01-02 | 01 | 1 | INTG-01 | unit | `uv run pytest tests/test_integrations/test_encryption.py -v` | W0 | pending |
+| 03-02-01 | 02 | 2 | INTG-05 | unit | `uv run pytest tests/test_integrations/test_mapping_engine.py -v` | W0 | pending |
+| 03-02-02 | 02 | 2 | INTG-01 | unit | `uv run pytest tests/test_integrations/test_connector_base.py -v` | W0 | pending |
+| 03-03-01 | 03 | 3 | INTG-06, INTG-07 | integration | `uv run pytest tests/test_integrations/test_sync.py -v` | W0 | pending |
+| 03-03-02 | 03 | 3 | INTG-06, INTG-07 | integration | `uv run pytest tests/test_integrations/test_router.py -v` | W0 | pending |
 
-*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
+*Status: pending / green / red / flaky*
 
 ---
 
 ## Wave 0 Requirements
 
-- [ ] `tests/test_integrations_models.py` — stubs for integration config and sync run models
-- [ ] `tests/test_celery_tasks.py` — stubs for Celery task execution with eager mode
-- [ ] `tests/test_jq_mapping.py` — stubs for JQ expression evaluation
-- [ ] `tests/test_mapping_validation.py` — stubs for mapping output validation against blueprint
-- [ ] `tests/test_connector_sync.py` — stubs for full/incremental sync flows
-- [ ] `tests/test_mock_connector_e2e.py` — stubs for mock connector end-to-end pipeline
+- [ ] `tests/test_integrations/test_models.py` -- stubs for integration config and sync run models
+- [ ] `tests/test_integrations/test_encryption.py` -- stubs for Fernet encryption round-trip
+- [ ] `tests/test_integrations/test_mapping_engine.py` -- stubs for JQ expression evaluation and validation
+- [ ] `tests/test_integrations/test_connector_base.py` -- stubs for connector lifecycle and mock connector
+- [ ] `tests/test_integrations/test_sync.py` -- stubs for full/incremental sync flows
+- [ ] `tests/test_integrations/test_router.py` -- stubs for REST API endpoint tests
 
 ---
 
