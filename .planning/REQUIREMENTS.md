@@ -1,4 +1,4 @@
-# Requirements: Context Lake — Internal Developer Portal
+# Requirements: Context Lake -- Internal Developer Portal
 
 **Defined:** 2026-03-30
 **Core Value:** A unified, automatically-synced catalog of all software entities and their relationships, queryable as a knowledge graph for impact analysis and dependency understanding.
@@ -52,14 +52,14 @@ Deferred to future release. Tracked but not in current roadmap.
 
 ### Data Model (Advanced)
 
-- **DMOD-10**: Mirror properties — pull values from related entities for display
+- **DMOD-10**: Mirror properties -- pull values from related entities for display
 - **DMOD-11**: Aggregation/calculation properties (count, avg, sum, min, max across relations)
-- **DMOD-12**: Schema migration engine — validate impact of blueprint changes on existing entities
-- **DMOD-13**: Blueprint versioning — track schema changes over time
+- **DMOD-12**: Schema migration engine -- validate impact of blueprint changes on existing entities
+- **DMOD-13**: Blueprint versioning -- track schema changes over time
 
 ### Integration (Advanced)
 
-- **INTG-08**: Entity provenance — property-level source tracking with conflict resolution
+- **INTG-08**: Entity provenance -- property-level source tracking with conflict resolution
 - **INTG-09**: Webhook/real-time sync from source systems
 - **INTG-10**: JQ mapping playground/tester in UI
 
@@ -80,7 +80,7 @@ Explicitly excluded. Documented to prevent scope creep.
 
 | Feature | Reason |
 |---------|--------|
-| MCP interface for AI agents | AI agents not in current scope — build graph foundation first |
+| MCP interface for AI agents | AI agents not in current scope -- build graph foundation first |
 | Scorecard & Policy Engine | Get catalog data right before measuring compliance |
 | Self-service Actions | Read-path excellence first; actions operate on incomplete context otherwise |
 | Full RBAC (entity-level permissions) | Massive query complexity; basic JWT auth sufficient for single-org |
@@ -98,39 +98,39 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DMOD-01 | TBD | Pending |
-| DMOD-02 | TBD | Pending |
-| DMOD-03 | TBD | Pending |
-| DMOD-04 | TBD | Pending |
-| DMOD-05 | TBD | Pending |
-| DMOD-06 | TBD | Pending |
-| DMOD-07 | TBD | Pending |
-| DMOD-08 | TBD | Pending |
-| DMOD-09 | TBD | Pending |
-| INTG-01 | TBD | Pending |
-| INTG-02 | TBD | Pending |
-| INTG-03 | TBD | Pending |
-| INTG-04 | TBD | Pending |
-| INTG-05 | TBD | Pending |
-| INTG-06 | TBD | Pending |
-| INTG-07 | TBD | Pending |
-| GRPH-01 | TBD | Pending |
-| GRPH-02 | TBD | Pending |
-| GRPH-03 | TBD | Pending |
-| GRPH-04 | TBD | Pending |
-| GRPH-05 | TBD | Pending |
-| GRPH-06 | TBD | Pending |
-| APUI-01 | TBD | Pending |
-| APUI-02 | TBD | Pending |
-| APUI-03 | TBD | Pending |
-| APUI-04 | TBD | Pending |
-| APUI-05 | TBD | Pending |
+| DMOD-01 | Phase 1 | Pending |
+| DMOD-02 | Phase 1 | Pending |
+| DMOD-03 | Phase 1 | Pending |
+| DMOD-04 | Phase 1 | Pending |
+| DMOD-05 | Phase 1 | Pending |
+| DMOD-06 | Phase 2 | Pending |
+| DMOD-07 | Phase 2 | Pending |
+| DMOD-08 | Phase 2 | Pending |
+| DMOD-09 | Phase 1 | Pending |
+| INTG-01 | Phase 3 | Pending |
+| INTG-02 | Phase 4 | Pending |
+| INTG-03 | Phase 4 | Pending |
+| INTG-04 | Phase 5 | Pending |
+| INTG-05 | Phase 3 | Pending |
+| INTG-06 | Phase 3 | Pending |
+| INTG-07 | Phase 3 | Pending |
+| GRPH-01 | Phase 6 | Pending |
+| GRPH-02 | Phase 6 | Pending |
+| GRPH-03 | Phase 6 | Pending |
+| GRPH-04 | Phase 6 | Pending |
+| GRPH-05 | Phase 7 | Pending |
+| GRPH-06 | Phase 7 | Pending |
+| APUI-01 | Phase 2 | Pending |
+| APUI-02 | Phase 2 | Pending |
+| APUI-03 | Phase 8 | Pending |
+| APUI-04 | Phase 8 | Pending |
+| APUI-05 | Phase 8 | Pending |
 
 **Coverage:**
 - v1 requirements: 27 total
-- Mapped to phases: 0
-- Unmapped: 27
+- Mapped to phases: 27
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-30*
-*Last updated: 2026-03-30 after initial definition*
+*Last updated: 2026-03-30 after roadmap creation*
