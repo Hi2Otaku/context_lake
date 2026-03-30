@@ -62,6 +62,7 @@ class MappingConfigCreate(BaseModel):
     source_kind: str = Field(min_length=1, max_length=100)
     jq_expression: str = Field(min_length=1)
     integration_id: uuid.UUID | None = None
+    target_blueprint_id: str | None = None
     sample_input: dict[str, Any] | None = None
 
 
@@ -81,6 +82,7 @@ class MappingConfigResponse(BaseModel):
     connector_type: str
     source_kind: str
     jq_expression: str
+    target_blueprint_id: str | None
     sample_input: dict[str, Any] | None
     sample_output: dict[str, Any] | None
     created_at: datetime

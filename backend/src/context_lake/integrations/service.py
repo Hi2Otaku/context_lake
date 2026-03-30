@@ -175,24 +175,50 @@ class IntegrationService:
             if not mappings:
                 mappings = await self.repo.get_default_mappings(integration.connector_type)
 
-            # Get blueprint schema for validation
-            blueprint = await self.blueprint_repo.get_by_identifier(
-                integration.target_blueprint_id
-            )
+            # Build source_kind -> mapping dispatch table
+            mapping_by_kind: dict[str, Any] = {m.source_kind: m for m in mappings}
+
+            # Blueprint cache to avoid repeated DB lookups
+            blueprint_cache: dict[str, Any] = {}
 
             # Process records
             created, updated = 0, 0
             errors_list: list[dict[str, Any]] = []
             for raw in raw_records:
                 try:
-                    # Apply first mapping (or identity if no mappings)
-                    if mappings:
+                    # Dispatch by __source_kind
+                    kind = raw.pop("__source_kind", "default")
+                    mapping = mapping_by_kind.get(kind)
+
+                    # Backward compat: single mapping with no matching kind
+                    if mapping is None and len(mappings) == 1:
+                        mapping = mappings[0]
+                    elif mapping is None and len(mappings) > 1:
+                        connector.record_error(raw, f"No mapping for source_kind={kind}")
+                        errors_list.append(
+                            {"record": raw.get("identifier", "unknown"), "error": f"No mapping for source_kind={kind}"}
+                        )
+                        continue
+
+                    # Apply mapping (or identity if no mappings at all)
+                    if mapping:
                         mapped_list = self.mapping_engine.transform(
-                            mappings[0].jq_expression, raw
+                            mapping.jq_expression, raw
                         )
                         mapped = mapped_list[0] if mapped_list else raw
                     else:
                         mapped = raw
+
+                    # Determine target blueprint
+                    target_bp_id = (
+                        (mapping.target_blueprint_id if mapping else None)
+                        or integration.target_blueprint_id
+                    )
+
+                    # Fetch and cache blueprint for validation
+                    if target_bp_id and target_bp_id not in blueprint_cache:
+                        blueprint_cache[target_bp_id] = await self.blueprint_repo.get_by_identifier(target_bp_id)
+                    blueprint = blueprint_cache.get(target_bp_id) if target_bp_id else None
 
                     # Validate against blueprint if schema exists
                     if blueprint and blueprint.schema_:
@@ -207,7 +233,7 @@ class IntegrationService:
                         properties=mapped.get("properties", {}),
                     )
                     _, was_created = await self.entity_service.upsert(
-                        integration.target_blueprint_id, entity_data
+                        target_bp_id, entity_data
                     )
                     if was_created:
                         created += 1

@@ -69,6 +69,9 @@ class MappingConfig(Base):
     connector_type: Mapped[str] = mapped_column(String(100), nullable=False)
     source_kind: Mapped[str] = mapped_column(String(100), nullable=False)
     jq_expression: Mapped[str] = mapped_column(Text, nullable=False)
+    target_blueprint_id: Mapped[str | None] = mapped_column(
+        String(255), ForeignKey("blueprints.identifier"), nullable=True
+    )
     sample_input: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     sample_output: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
