@@ -87,7 +87,7 @@ Plans:
 
 Plans:
 - [x] 04-01-PLAN.md -- Multi-blueprint sync infrastructure, pagination helpers, shared blueprint definitions, default JQ mappings
-- [ ] 04-02-PLAN.md -- GitLab connector implementation with PAT auth, multi-resource fetching, and tests
+- [x] 04-02-PLAN.md -- GitLab connector implementation with PAT auth, multi-resource fetching, and tests
 - [ ] 04-03-PLAN.md -- GitHub connector implementation with PAT auth, multi-resource fetching, and tests
 
 ### Phase 5: Kubernetes Connector
