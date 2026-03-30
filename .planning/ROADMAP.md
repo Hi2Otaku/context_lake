@@ -33,11 +33,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. When an entity is deleted, the system enforces the configured cascade behavior (CASCADE, SET NULL, RESTRICT, DETACH) on related entities
   4. Blueprint definitions persist in PostgreSQL and survive server restarts
   5. User can update and delete existing blueprints via API
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 01-01: TBD
-- [ ] 01-02: TBD
+- [ ] 01-01-PLAN.md -- Project scaffolding, Docker Compose, SQLAlchemy models, Alembic migrations, shared infrastructure
+- [ ] 01-02-PLAN.md -- Blueprint CRUD API with relation support, reverse relations, cascade logic, and tests
 
 ### Phase 2: Entity Engine & API
 **Goal**: Users can create and manage catalog entities that conform to blueprint schemas, exposed through authenticated REST endpoints
@@ -150,7 +150,7 @@ Note: Phases 4 and 5 can execute in parallel (both depend on Phase 3, not on eac
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Data Model Foundation | 0/2 | Not started | - |
+| 1. Data Model Foundation | 0/2 | Planning complete | - |
 | 2. Entity Engine & API | 0/2 | Not started | - |
 | 3. Integration Framework | 0/2 | Not started | - |
 | 4. Git Connectors | 0/2 | Not started | - |
