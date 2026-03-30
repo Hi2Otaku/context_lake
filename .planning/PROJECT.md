@@ -21,12 +21,12 @@ A unified, automatically-synced catalog of all software entities and their relat
 - ✓ Integration connector architecture — plugin-based connectors with auth, data fetching, error handling, normalization, state tracking — Phase 3
 - ✓ JQ-based mapping engine — transform source data to entities using JQ expressions — Phase 3
 - ✓ Sync mechanisms — full sync, incremental polling — Phase 3
+- ✓ GitLab connector — repos, teams, languages, CI status — Phase 4
+- ✓ GitHub connector — repos, teams, languages, CI status — Phase 4
 
 ### Active
 - [ ] Derived Properties — mirror properties and calculation properties (count, avg, sum, min, max)
 - [ ] Schema validation pipeline — syntax validation, relation validation, migration checks, cache invalidation
-- [ ] GitLab connector — repos, teams, languages, CI status
-- [ ] GitHub connector — repos, teams, languages, CI status
 - [ ] Kubernetes connector — namespaces, deployments, pods, services, health
 - [ ] Webhook real-time sync
 - [ ] Entity provenance — track which integration sourced which properties, conflict resolution
@@ -89,4 +89,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-30 after Phase 3 completion*
+*Last updated: 2026-03-30 after Phase 4 completion*
