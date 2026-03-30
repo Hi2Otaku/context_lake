@@ -67,7 +67,7 @@ async def _create_entity(
         blueprint_id=blueprint_id,
         identifier=ident,
         title=ident.replace("-", " ").title(),
-        team=None,
+        owner=["default-team"],
         properties={},
     )
 

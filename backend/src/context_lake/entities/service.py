@@ -2,9 +2,17 @@
 
 import uuid
 
+from fastapi import Depends
+from pydantic import ValidationError as PydanticValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from context_lake.blueprints.repository import BlueprintRepository
+from context_lake.blueprints.validator import build_validator_model
+from context_lake.database import get_session
+from context_lake.entities.models import EntityModel
 from context_lake.entities.repository import EntityRepository
-from context_lake.exceptions import Conflict, NotFound
+from context_lake.entities.schemas import EntityCreate, EntityUpdate
+from context_lake.exceptions import Conflict, NotFound, ValidationError
 
 
 class EntityService:
@@ -12,6 +20,8 @@ class EntityService:
 
     Enforces cascade behaviors (RESTRICT, CASCADE, SET_NULL, DETACH) on
     entity deletion by reading on_delete from blueprint relation definitions.
+    Validates entity properties against blueprint schema on create/update.
+    Enforces owner requirement (DMOD-08).
     """
 
     def __init__(
@@ -21,6 +31,152 @@ class EntityService:
     ) -> None:
         self.repo = entity_repo
         self.blueprint_repo = blueprint_repo
+
+    async def _validate_properties(
+        self, blueprint_id: str, properties: dict
+    ) -> dict:
+        """Validate entity properties against the blueprint schema.
+
+        Returns validated properties with enum values serialized as plain strings
+        (Pitfall 6: use model_dump(mode='json') to avoid Enum object storage).
+        """
+        blueprint = await self.blueprint_repo.get_by_identifier(blueprint_id)
+        if blueprint is None:
+            raise NotFound(detail=f"Blueprint '{blueprint_id}' not found")
+
+        validator_model = build_validator_model(blueprint.schema_)
+        try:
+            validated = validator_model(**properties)
+        except PydanticValidationError as exc:
+            raise ValidationError(detail=str(exc))
+
+        return validated.model_dump(mode="json")
+
+    async def create(
+        self, blueprint_id: str, data: EntityCreate
+    ) -> EntityModel:
+        """Create a new entity with schema validation and owner enforcement.
+
+        1. Validate blueprint exists
+        2. Validate properties against blueprint schema (DMOD-07)
+        3. Enforce owner requirement (DMOD-08)
+        4. Create entity via repository
+        """
+        validated_properties = await self._validate_properties(
+            blueprint_id, data.properties
+        )
+
+        # Defense in depth: Pydantic schema enforces min_length=1, but double-check
+        if not data.owner:
+            raise ValidationError(
+                detail="Entity must have at least one owner"
+            )
+
+        return await self.repo.create(
+            blueprint_id=blueprint_id,
+            identifier=data.identifier,
+            title=data.title,
+            owner=data.owner,
+            properties=validated_properties,
+        )
+
+    async def get(
+        self, blueprint_id: str, identifier: str
+    ) -> EntityModel:
+        """Retrieve an entity by blueprint_id + identifier."""
+        entity = await self.repo.get_by_identifier(blueprint_id, identifier)
+        if entity is None:
+            raise NotFound(
+                detail=f"Entity '{identifier}' not found in blueprint '{blueprint_id}'"
+            )
+        return entity
+
+    async def get_by_id(self, entity_id: uuid.UUID) -> EntityModel:
+        """Retrieve an entity by its primary key."""
+        entity = await self.repo.get_by_id(entity_id)
+        if entity is None:
+            raise NotFound(detail=f"Entity '{entity_id}' not found")
+        return entity
+
+    async def list(
+        self,
+        blueprint_id: str,
+        cursor: str | None = None,
+        limit: int = 25,
+    ) -> tuple[list[EntityModel], str | None]:
+        """List entities for a blueprint with cursor-based pagination."""
+        # Verify blueprint exists
+        blueprint = await self.blueprint_repo.get_by_identifier(blueprint_id)
+        if blueprint is None:
+            raise NotFound(detail=f"Blueprint '{blueprint_id}' not found")
+
+        return await self.repo.list(blueprint_id, cursor, limit)
+
+    async def update(
+        self, blueprint_id: str, identifier: str, data: EntityUpdate
+    ) -> EntityModel:
+        """Update an entity with schema validation and owner enforcement.
+
+        1. Get existing entity (NotFound if missing)
+        2. Validate properties if provided (DMOD-07)
+        3. Enforce non-empty owner if provided (DMOD-08)
+        4. Build kwargs of non-None fields and update
+        """
+        entity = await self.repo.get_by_identifier(blueprint_id, identifier)
+        if entity is None:
+            raise NotFound(
+                detail=f"Entity '{identifier}' not found in blueprint '{blueprint_id}'"
+            )
+
+        kwargs: dict = {}
+
+        if data.properties is not None:
+            validated_properties = await self._validate_properties(
+                blueprint_id, data.properties
+            )
+            kwargs["properties"] = validated_properties
+
+        if data.owner is not None:
+            # Defense in depth: Pydantic schema already validates non-empty
+            if len(data.owner) == 0:
+                raise ValidationError(
+                    detail="owner must have at least one element"
+                )
+            kwargs["owner"] = data.owner
+
+        if data.title is not None:
+            kwargs["title"] = data.title
+
+        if not kwargs:
+            return entity
+
+        return await self.repo.update(entity.id, **kwargs)
+
+    async def upsert(
+        self, blueprint_id: str, data: EntityCreate
+    ) -> tuple[EntityModel, bool]:
+        """Create or update an entity with schema validation and owner enforcement.
+
+        1. Validate properties against blueprint schema
+        2. Enforce owner requirement
+        3. Delegate to repository upsert
+        """
+        validated_properties = await self._validate_properties(
+            blueprint_id, data.properties
+        )
+
+        if not data.owner:
+            raise ValidationError(
+                detail="Entity must have at least one owner"
+            )
+
+        return await self.repo.upsert(
+            blueprint_id=blueprint_id,
+            identifier=data.identifier,
+            title=data.title,
+            owner=data.owner,
+            properties=validated_properties,
+        )
 
     async def delete_entity(
         self,
@@ -152,3 +308,10 @@ class EntityService:
         if isinstance(rel, dict):
             return rel
         return None
+
+
+async def get_entity_service(
+    session: AsyncSession = Depends(get_session),
+) -> EntityService:
+    """FastAPI dependency that provides an EntityService instance."""
+    return EntityService(EntityRepository(session), BlueprintRepository(session))

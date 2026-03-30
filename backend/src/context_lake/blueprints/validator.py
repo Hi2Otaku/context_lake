@@ -62,7 +62,15 @@ def build_validator_model(schema: dict) -> type:
                 fields[prop_name] = (field_type, ...)
         else:
             if field_info:
-                fields[prop_name] = (Optional[field_type], field_info)
+                # Clone field constraints but add default=None for optional fields.
+                # Without this, Pydantic treats Field(pattern=...) as required even
+                # when the type annotation is Optional.
+                field_kwargs = {}
+                if hasattr(field_info, "metadata"):
+                    for meta in field_info.metadata:
+                        if hasattr(meta, "pattern"):
+                            field_kwargs["pattern"] = meta.pattern
+                fields[prop_name] = (Optional[field_type], Field(default=None, **field_kwargs))
             else:
                 fields[prop_name] = (Optional[field_type], None)
 
