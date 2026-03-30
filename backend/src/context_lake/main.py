@@ -1,15 +1,40 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 
 from context_lake.exceptions import ProblemDetail, problem_detail_handler
 
+logger = logging.getLogger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan: manage startup and shutdown resources."""
-    # Import engine to ensure it is created on startup
-    from context_lake.database import engine  # noqa: F401
+    from context_lake.database import async_session_factory, engine  # noqa: F401
+
+    # Seed Git connector blueprints and default mappings on startup
+    try:
+        async with async_session_factory() as session:
+            async with session.begin():
+                from context_lake.blueprints.repository import BlueprintRepository
+                from context_lake.blueprints.service import BlueprintService
+                from context_lake.integrations.blueprints import seed_blueprints
+                from context_lake.integrations.mappings import seed_mappings
+                from context_lake.integrations.repository import IntegrationRepository
+
+                bp_repo = BlueprintRepository(session)
+                bp_service = BlueprintService(bp_repo)
+                created_bps = await seed_blueprints(bp_service)
+                if created_bps:
+                    logger.info("Seeded blueprints: %s", created_bps)
+
+                intg_repo = IntegrationRepository(session)
+                count = await seed_mappings(intg_repo)
+                if count:
+                    logger.info("Seeded %d default mappings", count)
+    except Exception:
+        logger.warning("Blueprint/mapping seeding failed on startup", exc_info=True)
 
     yield
     # Dispose engine on shutdown
