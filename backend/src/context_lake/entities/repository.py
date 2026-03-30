@@ -6,6 +6,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from context_lake.entities.models import EntityModel
+from context_lake.pagination import decode_cursor, encode_cursor
 from context_lake.relations.models import EntityRelationModel
 
 
@@ -21,12 +22,23 @@ class EntityRepository:
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
+    async def get_by_identifier(
+        self, blueprint_id: str, identifier: str
+    ) -> EntityModel | None:
+        """Fetch a single Entity by blueprint_id + identifier unique constraint."""
+        stmt = select(EntityModel).where(
+            EntityModel.blueprint_id == blueprint_id,
+            EntityModel.identifier == identifier,
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def create(
         self,
         blueprint_id: str,
         identifier: str,
         title: str,
-        team: str | None,
+        owner: list[str],
         properties: dict,
     ) -> EntityModel:
         """Insert a new Entity and return it."""
@@ -34,13 +46,85 @@ class EntityRepository:
             blueprint_id=blueprint_id,
             identifier=identifier,
             title=title,
-            team=team,
+            owner=owner,
             properties=properties,
         )
         self.session.add(entity)
         await self.session.flush()
         await self.session.refresh(entity)
         return entity
+
+    async def list(
+        self,
+        blueprint_id: str,
+        cursor: str | None = None,
+        limit: int = 25,
+    ) -> tuple[list[EntityModel], str | None]:
+        """List entities for a blueprint with keyset pagination on (created_at, identifier)."""
+        stmt = (
+            select(EntityModel)
+            .where(EntityModel.blueprint_id == blueprint_id)
+            .order_by(EntityModel.created_at, EntityModel.identifier)
+        )
+
+        if cursor:
+            cursor_created_at, cursor_id = decode_cursor(cursor)
+            stmt = stmt.where(
+                (EntityModel.created_at > cursor_created_at)
+                | (
+                    (EntityModel.created_at == cursor_created_at)
+                    & (EntityModel.identifier > cursor_id)
+                )
+            )
+
+        stmt = stmt.limit(limit + 1)  # fetch one extra to detect next page
+        result = await self.session.execute(stmt)
+        items = list(result.scalars().all())
+
+        next_cursor = None
+        if len(items) > limit:
+            items = items[:limit]
+            last = items[-1]
+            next_cursor = encode_cursor(last.created_at, last.identifier)
+
+        return items, next_cursor
+
+    async def update(self, entity_id: uuid.UUID, **kwargs) -> EntityModel:
+        """Update provided fields on an entity, flush and refresh."""
+        entity = await self.get_by_id(entity_id)
+        if entity is None:
+            raise ValueError(f"Entity '{entity_id}' not found")
+
+        for field, value in kwargs.items():
+            setattr(entity, field, value)
+
+        await self.session.flush()
+        await self.session.refresh(entity)
+        return entity
+
+    async def upsert(
+        self,
+        blueprint_id: str,
+        identifier: str,
+        title: str,
+        owner: list[str],
+        properties: dict,
+    ) -> tuple[EntityModel, bool]:
+        """Create or update an entity by blueprint_id + identifier.
+
+        Returns (entity, created_bool).
+        """
+        existing = await self.get_by_identifier(blueprint_id, identifier)
+        if existing:
+            existing.title = title
+            existing.owner = owner
+            existing.properties = properties
+            await self.session.flush()
+            await self.session.refresh(existing)
+            return existing, False
+        else:
+            entity = await self.create(blueprint_id, identifier, title, owner, properties)
+            return entity, True
 
     async def delete(self, entity_id: uuid.UUID) -> None:
         """Delete an entity row by primary key."""

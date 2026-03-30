@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
-from sqlalchemy.ext.mutable import MutableDict
+from sqlalchemy.ext.mutable import MutableDict, MutableList
 from sqlalchemy.orm import Mapped, mapped_column
 
 from context_lake.database import Base
@@ -32,7 +32,9 @@ class EntityModel(Base):
     )
     identifier: Mapped[str] = mapped_column(String(500), nullable=False)
     title: Mapped[str] = mapped_column(String(500), nullable=False)
-    team: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    owner: Mapped[list] = mapped_column(
+        MutableList.as_mutable(JSONB), nullable=False, server_default="[]"
+    )
     properties: Mapped[dict] = mapped_column(
         MutableDict.as_mutable(JSONB), nullable=False, server_default="{}"
     )
