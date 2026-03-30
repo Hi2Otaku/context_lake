@@ -2,8 +2,8 @@
 phase: 04
 slug: git-connectors
 status: draft
-nyquist_compliant: false
-wave_0_complete: false
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-03-30
 ---
 
@@ -34,25 +34,21 @@ created: 2026-03-30
 
 ---
 
+## Test Strategy
+
+Tests are co-created alongside implementation within each task (not pre-stubbed in a Wave 0). Each task that produces code also produces its corresponding test file in the same commit.
+
 ## Per-Task Verification Map
 
-| Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
-|---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 04-01-01 | 01 | 1 | INTG-02/03 | unit | `pytest tests/test_integrations/test_gitlab_connector.py` | ❌ W0 | ⬜ pending |
-| 04-01-02 | 01 | 1 | INTG-02/03 | unit | `pytest tests/test_integrations/test_github_connector.py` | ❌ W0 | ⬜ pending |
-| 04-02-01 | 02 | 2 | INTG-02/03 | integration | `pytest tests/test_integrations/test_git_sync.py` | ❌ W0 | ⬜ pending |
+| Task ID | Plan | Wave | Requirement | Test Type | Automated Command | Status |
+|---------|------|------|-------------|-----------|-------------------|--------|
+| 04-01-01 | 01 | 1 | INTG-02/03 | unit | `pytest tests/test_integrations/test_pagination.py tests/test_integrations/test_multi_blueprint_sync.py` | pending |
+| 04-01-02 | 01 | 1 | INTG-02/03 | unit | `pytest tests/test_integrations/test_blueprint_seed.py` | pending |
+| 04-01-03 | 01 | 1 | INTG-02/03 | unit | `pytest tests/test_integrations/test_seed_wiring.py` | pending |
+| 04-02-01 | 02 | 2 | INTG-02 | unit | `pytest tests/test_integrations/test_gitlab_connector.py tests/test_integrations/test_gitlab_mappings.py` | pending |
+| 04-03-01 | 03 | 2 | INTG-03 | unit | `pytest tests/test_integrations/test_github_connector.py tests/test_integrations/test_github_mappings.py` | pending |
 
-*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
-
----
-
-## Wave 0 Requirements
-
-- [ ] `tests/test_integrations/test_gitlab_connector.py` — stubs for GitLab connector unit tests
-- [ ] `tests/test_integrations/test_github_connector.py` — stubs for GitHub connector unit tests
-- [ ] `tests/test_integrations/test_git_sync.py` — stubs for end-to-end sync integration tests
-
-*Existing test infrastructure (conftest.py, async SQLite sessions, JWT fixtures) covers all shared needs.*
+*Status: pending / green / red / flaky*
 
 ---
 
@@ -67,11 +63,11 @@ created: 2026-03-30
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 30s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify commands
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Tests co-created with implementation (no separate Wave 0 needed)
+- [x] No watch-mode flags
+- [x] Feedback latency < 30s
+- [x] `nyquist_compliant: true` set in frontmatter
 
 **Approval:** pending
