@@ -36,7 +36,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 2 plans
 
 Plans:
-- [ ] 01-01-PLAN.md -- Project scaffolding, Docker Compose, SQLAlchemy models, Alembic migrations, shared infrastructure
+- [x] 01-01-PLAN.md -- Project scaffolding, Docker Compose, SQLAlchemy models, Alembic migrations, shared infrastructure
 - [ ] 01-02-PLAN.md -- Blueprint CRUD API with relation support, reverse relations, cascade logic, and tests
 
 ### Phase 2: Entity Engine & API
