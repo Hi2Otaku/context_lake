@@ -25,6 +25,11 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.add_exception_handler(ProblemDetail, problem_detail_handler)
+
+    from context_lake.blueprints.router import router as blueprint_router
+
+    app.include_router(blueprint_router)
+
     return app
 
 

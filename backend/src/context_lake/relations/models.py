@@ -32,7 +32,7 @@ class EntityRelationModel(Base):
     )
     relation_id: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
+        DateTime(timezone=True), default=func.now(), server_default=func.now()
     )
 
     __table_args__ = (

@@ -103,6 +103,20 @@ class BlueprintRepository:
         await self.session.flush()
         return True
 
+    async def update_relations_raw(self, identifier: str, relations: dict) -> BlueprintModel | None:
+        """Update a Blueprint's relations column with a raw dict.
+
+        Used internally for reverse relation management where extra metadata
+        fields (_reverse_of, _source_blueprint) must be preserved.
+        """
+        blueprint = await self.get_by_identifier(identifier)
+        if not blueprint:
+            return None
+        blueprint.relations = relations
+        await self.session.flush()
+        await self.session.refresh(blueprint)
+        return blueprint
+
     async def upsert(self, data: BlueprintCreate) -> tuple[BlueprintModel, bool]:
         """Create or update a Blueprint (D-11). Returns (model, created)."""
         existing = await self.get_by_identifier(data.identifier)

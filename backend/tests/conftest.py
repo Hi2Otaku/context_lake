@@ -3,15 +3,32 @@ from collections.abc import AsyncGenerator
 
 import httpx
 import pytest
+from sqlalchemy import String, event
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
-from testcontainers.postgres import PostgresContainer
+from sqlalchemy.ext.compiler import compiles
 
 from context_lake.database import Base, get_session
 from context_lake.main import app
+
+# Use in-memory SQLite for tests (no Docker dependency required).
+TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
+
+
+# Teach SQLite compiler to render PostgreSQL-specific types
+@compiles(JSONB, "sqlite")
+def compile_jsonb_sqlite(type_, compiler, **kw):
+    return "JSON"
+
+
+@compiles(PG_UUID, "sqlite")
+def compile_uuid_sqlite(type_, compiler, **kw):
+    return "VARCHAR(36)"
 
 
 @pytest.fixture(scope="session")
@@ -23,26 +40,23 @@ def event_loop():
 
 
 @pytest.fixture(scope="session")
-def postgres_container():
-    """Start a PostgreSQL container for the test session."""
-    with PostgresContainer("postgres:16-alpine") as postgres:
-        yield postgres
+def async_engine():
+    """Create an async engine connected to an in-memory SQLite database."""
+    engine = create_async_engine(TEST_DATABASE_URL, echo=False)
 
+    @event.listens_for(engine.sync_engine, "connect")
+    def set_sqlite_pragma(dbapi_connection, connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
-@pytest.fixture(scope="session")
-def async_engine(postgres_container):
-    """Create an async engine connected to the test PostgreSQL container."""
-    # Convert sync URL to async URL
-    sync_url = postgres_container.get_connection_url()
-    async_url = sync_url.replace("postgresql+psycopg2://", "postgresql+asyncpg://")
-    engine = create_async_engine(async_url, echo=False)
     return engine
 
 
 @pytest.fixture(scope="session", autouse=True)
 async def create_tables(async_engine):
     """Create all database tables in the test database."""
-    # Import all models to register them with Base.metadata
     from context_lake.blueprints.models import BlueprintModel  # noqa: F401
     from context_lake.entities.models import EntityModel  # noqa: F401
     from context_lake.relations.models import EntityRelationModel  # noqa: F401
