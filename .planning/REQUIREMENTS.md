@@ -40,7 +40,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### API & Web UI
 
-- [ ] **APUI-01**: REST API exposes endpoints for Blueprint CRUD, Entity CRUD, Relations, and Search
+- [x] **APUI-01**: REST API exposes endpoints for Blueprint CRUD, Entity CRUD, Relations, and Search
 - [x] **APUI-02**: JWT-based authentication protects all API endpoints
 - [ ] **APUI-03**: Catalog browser with table view, sorting, filtering, and pagination
 - [ ] **APUI-04**: Entity detail page showing all properties, relations, and related entities (clickable navigation)
@@ -120,7 +120,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | GRPH-04 | Phase 6 | Pending |
 | GRPH-05 | Phase 7 | Pending |
 | GRPH-06 | Phase 7 | Pending |
-| APUI-01 | Phase 2 | Pending |
+| APUI-01 | Phase 2 | Complete |
 | APUI-02 | Phase 2 | Complete |
 | APUI-03 | Phase 8 | Pending |
 | APUI-04 | Phase 8 | Pending |

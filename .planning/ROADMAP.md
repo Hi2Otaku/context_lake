@@ -55,7 +55,7 @@ Plans:
 Plans:
 - [x] 02-01-PLAN.md -- JWT auth module: UserModel, PyJWT + pwdlib[bcrypt], token endpoint, get_current_user dependency
 - [x] 02-02-PLAN.md -- Entity CRUD service: schemas, repository extension, schema validation, owner enforcement, team->owner migration
-- [ ] 02-03-PLAN.md -- Entity router, Search endpoint, wire all routes with JWT auth, API integration tests
+- [x] 02-03-PLAN.md -- Entity router, Search endpoint, wire all routes with JWT auth, API integration tests
 
 ### Phase 3: Integration Framework
 **Goal**: A plugin-based connector architecture exists that can fetch data from external systems, transform it via JQ mappings, and upsert entities into the catalog
