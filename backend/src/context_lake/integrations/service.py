@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -11,6 +11,7 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from context_lake.blueprints.repository import BlueprintRepository
+from context_lake.config import settings
 from context_lake.database import get_session
 from context_lake.entities.repository import EntityRepository
 from context_lake.entities.schemas import EntityCreate
@@ -25,7 +26,6 @@ from context_lake.integrations.schemas import (
     IntegrationConfigCreate,
     IntegrationConfigUpdate,
 )
-from context_lake.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -132,18 +132,18 @@ class IntegrationService:
             raise NotFound(detail=f"SyncRun '{sync_run_id}' not found")
         integration = await self.repo.get_integration_by_id(sync_run.integration_id)
         if integration is None:
-            raise NotFound(detail=f"Integration for sync run not found")
+            raise NotFound(detail="Integration for sync run not found")
 
         # Mark running
         await self.repo.update_sync_run(
             sync_run.id,
             status="running",
-            started_at=datetime.now(timezone.utc),
+            started_at=datetime.now(UTC),
         )
 
         try:
-            # Decrypt credentials
-            credentials = (
+            # Decrypt credentials (available for connectors that need them)
+            _credentials = (  # noqa: F841
                 self.encryptor.decrypt(integration.credentials_encrypted)
                 if integration.credentials_encrypted
                 else {}
@@ -164,7 +164,7 @@ class IntegrationService:
                 since = (
                     datetime.fromisoformat(since_str)
                     if since_str
-                    else datetime.min.replace(tzinfo=timezone.utc)
+                    else datetime.min.replace(tzinfo=UTC)
                 )
                 raw_records = await connector.fetch_changes(since=since)
             else:
@@ -235,7 +235,7 @@ class IntegrationService:
             await self.repo.update_sync_run(
                 sync_run.id,
                 status=status,
-                completed_at=datetime.now(timezone.utc),
+                completed_at=datetime.now(UTC),
                 entities_processed=total,
                 entities_created=created,
                 entities_updated=updated,
@@ -244,7 +244,7 @@ class IntegrationService:
 
             # Update sync state with last_sync_at
             new_state = dict(integration.sync_state or {})
-            new_state["last_sync_at"] = datetime.now(timezone.utc).isoformat()
+            new_state["last_sync_at"] = datetime.now(UTC).isoformat()
             await self.repo.update_integration(integration.id, sync_state=new_state)
 
             return await self.repo.get_sync_run(sync_run.id)
@@ -254,7 +254,7 @@ class IntegrationService:
             await self.repo.update_sync_run(
                 sync_run.id,
                 status="failed",
-                completed_at=datetime.now(timezone.utc),
+                completed_at=datetime.now(UTC),
                 errors={"items": [{"error": str(e)}]},
             )
             return await self.repo.get_sync_run(sync_run.id)

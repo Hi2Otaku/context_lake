@@ -3,7 +3,8 @@ from collections.abc import AsyncGenerator
 
 import httpx
 import pytest
-from sqlalchemy import String, event
+from cryptography.fernet import Fernet
+from sqlalchemy import event
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import (
@@ -13,8 +14,19 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.ext.compiler import compiles
 
+from context_lake.celery_app import celery_app as _celery_app
+from context_lake.config import settings
 from context_lake.database import Base, get_session
 from context_lake.main import app
+
+# Set a valid Fernet key for tests (generated via Fernet.generate_key())
+settings.fernet_key = Fernet.generate_key().decode()
+
+# Configure Celery with in-memory broker (no Redis needed)
+_celery_app.conf.update(
+    broker_url="memory://",
+    result_backend="cache+memory://",
+)
 
 # Use in-memory SQLite for tests (no Docker dependency required).
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"

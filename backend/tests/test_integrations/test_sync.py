@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
-
 import pytest
 
 from context_lake.blueprints.repository import BlueprintRepository
@@ -11,7 +9,6 @@ from context_lake.blueprints.schemas import BlueprintCreate, PropertyDefinition,
 from context_lake.entities.repository import EntityRepository
 from context_lake.entities.service import EntityService
 from context_lake.integrations.encryption import CredentialEncryptor
-from context_lake.integrations.models import IntegrationConfig, MappingConfig
 from context_lake.integrations.repository import IntegrationRepository
 from context_lake.integrations.schemas import IntegrationConfigCreate
 from context_lake.integrations.service import IntegrationService
@@ -196,11 +193,15 @@ class TestExecuteSync:
         """One bad record fails, others succeed -> completed_with_errors."""
         # Create a mapping that produces an invalid identifier for one record
         # Use a JQ expression that makes first record have invalid identifier
-        mapping = await integration_repo.create_mapping(
+        jq_expr = (
+            '{identifier: .identifier, title: .title,'
+            ' owner: ["system"], properties: .properties}'
+        )
+        await integration_repo.create_mapping(
             integration_id=test_integration.id,
             connector_type="mock",
             source_kind="service",
-            jq_expression='{identifier: .identifier, title: .title, owner: ["system"], properties: .properties}',
+            jq_expression=jq_expr,
         )
 
         # Monkey-patch the mock connector to produce one bad record
