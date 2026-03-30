@@ -1,0 +1,7 @@
+{
+  "total_count": 2,
+  "workflows": [
+    {"id": 301, "name": "CI", "path": ".github/workflows/ci.yml", "state": "active"},
+    {"id": 302, "name": "Deploy", "path": ".github/workflows/deploy.yml", "state": "active"}
+  ]
+}
