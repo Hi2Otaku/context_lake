@@ -291,6 +291,10 @@ from context_lake.integrations.connector.mock import MockConnector  # noqa: E402
 
 IntegrationService.register_connector("mock", MockConnector)
 
+from context_lake.integrations.connector.github import GitHubConnector  # noqa: E402
+
+IntegrationService.register_connector("github", GitHubConnector)
+
 
 async def get_integration_service(
     session: AsyncSession = Depends(get_session),
