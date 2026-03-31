@@ -1,12 +1,17 @@
 import asyncio
 import os
 from logging.config import fileConfig
+from pathlib import Path
 
+from dotenv import load_dotenv
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
+
+# Load .env from project root (backend/../.env)
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 # Import Base and all models so metadata is populated
 from context_lake.database import Base

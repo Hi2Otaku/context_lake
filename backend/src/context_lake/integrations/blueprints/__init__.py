@@ -44,25 +44,38 @@ ALL_BLUEPRINTS = [
 
 
 async def seed_blueprints(blueprint_service) -> list[str]:
-    """Create all Git connector blueprints if they don't exist.
+    """Create all connector blueprints if they don't exist.
+
+    Uses two passes to handle circular relations (e.g. git-repository
+    <-> ci-pipeline):
+      1. Create blueprints without relations (skips already-existing ones).
+      2. Update each blueprint to add its relations.
 
     Args:
         blueprint_service: BlueprintService instance.
 
     Returns:
         List of created blueprint identifiers.
-
-    Skips blueprints that already exist (idempotent).
     """
+    from context_lake.blueprints.schemas import BlueprintCreate
+
     created = []
+
+    # Pass 1: create blueprints without relations
     for bp_dict in ALL_BLUEPRINTS:
         try:
             await blueprint_service.get(bp_dict["identifier"])
         except Exception:
-            # Blueprint doesn't exist, create it
-            from context_lake.blueprints.schemas import BlueprintCreate
-
-            bp_data = BlueprintCreate(**bp_dict)
-            await blueprint_service.create(bp_data)
+            bp_no_rels = {**bp_dict, "relations": {}}
+            await blueprint_service.create(BlueprintCreate(**bp_no_rels))
             created.append(bp_dict["identifier"])
+
+    # Pass 2: update with relations (now all targets exist)
+    for bp_dict in ALL_BLUEPRINTS:
+        if bp_dict.get("relations"):
+            await blueprint_service.update(
+                bp_dict["identifier"],
+                BlueprintCreate(**bp_dict),
+            )
+
     return created

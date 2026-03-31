@@ -3,6 +3,7 @@
 import { useDataModelGraph } from "@/lib/hooks/use-data-model-graph";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GitFork } from "lucide-react";
+import { DataModelGraph } from "@/components/data-model/data-model-graph";
 
 export default function DataModelPage() {
   const { data, isLoading, isError } = useDataModelGraph();
@@ -55,14 +56,10 @@ export default function DataModelPage() {
     );
   }
 
+  // Success state -- full-bleed graph (breaks out of parent max-w and padding)
   return (
-    <div className="space-y-6">
-      <h1 className="text-[28px] font-semibold leading-[1.2]">Data Model</h1>
-      <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
-        Graph canvas placeholder -- {data.nodes.length} blueprints,{" "}
-        {data.edges.length} relations. React Flow rendering will be added in
-        Phase 13.
-      </div>
+    <div className="-mx-6 -mt-6" style={{ width: "calc(100% + 3rem)" }}>
+      <DataModelGraph data={data} />
     </div>
   );
 }
