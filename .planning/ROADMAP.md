@@ -130,7 +130,7 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 07-01-PLAN.md -- Embedding infrastructure: EmbeddingClient singleton, EntityEmbedding model, EmbeddingService, pgvector migration, config
+- [x] 07-01-PLAN.md -- Embedding infrastructure: EmbeddingClient singleton, EntityEmbedding model, EmbeddingService, pgvector migration, config
 - [ ] 07-02-PLAN.md -- Semantic search endpoint, entity/integration service hooks, tests
 
 ### Phase 8: Web UI
@@ -163,5 +163,5 @@ Note: Phases 4 and 5 can execute in parallel (both depend on Phase 3, not on eac
 | 4. Git Connectors | 2/3 | In Progress|  |
 | 5. Kubernetes Connector | 2/2 | Complete   | 2026-03-31 |
 | 6. Knowledge Graph | 2/2 | Complete   | 2026-03-31 |
-| 7. Semantic Search | 0/2 | Not started | - |
+| 7. Semantic Search | 1/2 | In Progress|  |
 | 8. Web UI | 0/2 | Not started | - |

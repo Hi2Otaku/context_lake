@@ -35,7 +35,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **GRPH-02**: Graph supports multi-hop dependency traversal queries (configurable depth 1-5)
 - [x] **GRPH-03**: User can run blast radius / impact analysis queries ("what breaks if X goes down?")
 - [x] **GRPH-04**: System maintains consistency between PostgreSQL and Neo4j via event-driven sync
-- [ ] **GRPH-05**: System generates vector embeddings for entity metadata to enable semantic search
+- [x] **GRPH-05**: System generates vector embeddings for entity metadata to enable semantic search
 - [ ] **GRPH-06**: User can search entities using natural language queries via semantic similarity
 
 ### API & Web UI
@@ -118,7 +118,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | GRPH-02 | Phase 6 | Complete |
 | GRPH-03 | Phase 6 | Complete |
 | GRPH-04 | Phase 6 | Complete |
-| GRPH-05 | Phase 7 | Pending |
+| GRPH-05 | Phase 7 | Complete |
 | GRPH-06 | Phase 7 | Pending |
 | APUI-01 | Phase 2 | Complete |
 | APUI-02 | Phase 2 | Complete |
