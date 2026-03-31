@@ -116,7 +116,7 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 06-01-PLAN.md -- Neo4j client, GraphSyncService, service-layer hooks in EntityService/RelationService/IntegrationService, Docker Compose
+- [x] 06-01-PLAN.md -- Neo4j client, GraphSyncService, service-layer hooks in EntityService/RelationService/IntegrationService, Docker Compose
 - [ ] 06-02-PLAN.md -- Cypher query builders, traversal/blast-radius/rebuild/health endpoints, graph REST router
 
 ### Phase 7: Semantic Search
