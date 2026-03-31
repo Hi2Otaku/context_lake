@@ -55,7 +55,10 @@ Plans:
   1. When a user modifies a blueprint schema, the system validates the change against all existing entities and reports violations before applying
   2. User can run a dry-run of a blueprint change that shows how many entities are affected and what data transformations are needed
   3. After a blueprint schema change is applied, the validator cache is automatically invalidated and rebuilt so subsequent entity operations use the new schema
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+- [ ] 10-01-PLAN.md — Schema change validation engine with impact analysis
+- [ ] 10-02-PLAN.md — Wire into service/router with dry-run endpoint and cache invalidation
 
 ### Phase 11: Derived Properties
 **Goal**: Users can define properties that automatically pull or aggregate values from related entities, eliminating manual data duplication
@@ -104,7 +107,7 @@ Plans:
 | 7. Semantic Search | v1.0 | 2/2 | Complete | 2026-03-31 |
 | 8. Web UI | v1.0 | 2/2 | Complete | 2026-03-31 |
 | 9. Entity Provenance | v1.1 | 2/3 | In Progress|  |
-| 10. Schema Validation Pipeline | v1.1 | 0/? | Not started | - |
+| 10. Schema Validation Pipeline | v1.1 | 0/2 | Not started | - |
 | 11. Derived Properties | v1.1 | 0/? | Not started | - |
 | 12. Webhook Real-time Sync | v1.1 | 0/? | Not started | - |
 | 13. Graph Explorer & Visualization | v1.1 | 0/? | Not started | - |
