@@ -24,6 +24,7 @@ class IntegrationConfigCreate(BaseModel):
     credentials: dict[str, Any] | None = None  # Plain dict, encrypted before storage
     schedule: str | None = None
     enabled: bool = True
+    priority: int = 100
 
 
 class IntegrationConfigUpdate(BaseModel):
@@ -45,6 +46,7 @@ class IntegrationConfigResponse(BaseModel):
     target_blueprint_id: str | None
     schedule: str | None
     enabled: bool
+    priority: int = 100
     sync_state: dict[str, Any]
     created_at: datetime
     updated_at: datetime
