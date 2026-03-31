@@ -121,6 +121,7 @@ export default function EntityDetailPage({
           <PropertiesTab
             properties={entity.properties}
             schema={blueprint?.schema.properties ?? {}}
+            entityId={entity.id}
           />
         </TabsContent>
 
