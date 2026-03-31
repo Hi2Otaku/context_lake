@@ -124,4 +124,4 @@ Plans:
 | 12. Frontend Foundation | v1.2 | 1/1 | Complete   | 2026-03-31 |
 | 13. Core Graph Rendering | v1.2 | 2/2 | Complete    | 2026-03-31 |
 | 14. Interactions and Side Panel | v1.2 | 1/1 | Complete    | 2026-03-31 |
-| 15. Polish and Differentiators | v1.2 | 1/1 | Complete   | 2026-03-31 |
+| 15. Polish and Differentiators | v1.2 | 1/1 | Complete    | 2026-03-31 |
