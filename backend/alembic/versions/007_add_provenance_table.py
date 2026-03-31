@@ -36,6 +36,12 @@ def upgrade() -> None:
         sa.Column("source_connector_id", sa.String(255), nullable=False),
         sa.Column("source_connector_type", sa.String(100), nullable=False),
         sa.Column(
+            "source_priority",
+            sa.Integer,
+            nullable=False,
+            server_default="100",
+        ),
+        sa.Column(
             "sync_run_id",
             sa.dialects.postgresql.UUID(as_uuid=True),
             nullable=True,

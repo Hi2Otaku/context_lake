@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -37,6 +37,9 @@ class PropertyProvenance(Base):
     property_key: Mapped[str] = mapped_column(String(255), nullable=False)
     source_connector_id: Mapped[str] = mapped_column(String(255), nullable=False)
     source_connector_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    source_priority: Mapped[int] = mapped_column(
+        Integer, default=100, server_default="100"
+    )
     sync_run_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), nullable=True
     )

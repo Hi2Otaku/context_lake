@@ -48,6 +48,7 @@ class ProvenanceRecord(BaseModel):
     property_key: str
     source_connector_id: str
     source_connector_type: str
+    source_priority: int = 100
     sync_run_id: uuid.UUID | None
     value_written: Any | None
     previous_value: Any | None

@@ -82,6 +82,7 @@ async def create_tables(async_engine):
     from context_lake.integrations.models import IntegrationConfig, MappingConfig, SyncRun  # noqa: F401
     from context_lake.embeddings.models import EntityEmbedding  # noqa: F401
     from context_lake.relations.models import EntityRelationModel  # noqa: F401
+    from context_lake.provenance.models import PropertyProvenance  # noqa: F401
 
     async with async_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
