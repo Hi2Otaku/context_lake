@@ -19,10 +19,10 @@ Add node selection with visual highlighting, a right-side detail panel (shadcn S
 - Deselect by clicking empty canvas area or pressing Escape
 
 ### Side Panel Design
-- shadcn `Sheet` component (side="right") overlaying the graph — already installed
+- Conditional div panel (NOT shadcn Sheet — Sheet portal intercepts React Flow canvas clicks per STATE.md decision)
 - Fixed width 400px
 - Content sections in order: title+icon header, description, entity count with catalog link, properties table, relations list
-- "View N entities →" button linking to `/catalog?blueprint={identifier}` for catalog navigation
+- "View N entities →" button linking to `/catalog?type={identifier}` for catalog navigation
 
 ### Zoom & Navigation Controls
 - React Flow's built-in `<Controls>` component (already rendered from Phase 13) — includes zoom in, zoom out, fit view
@@ -32,7 +32,7 @@ Add node selection with visual highlighting, a right-side detail panel (shadcn S
 ### Claude's Discretion
 - How to fetch full blueprint details for the side panel (use existing API or extend data-model response)
 - State management for selected node (React state vs React Flow's built-in selection)
-- Sheet open/close animation details
+- Panel open/close animation details
 - Property table formatting and layout within the panel
 
 </decisions>
@@ -57,7 +57,7 @@ Add node selection with visual highlighting, a right-side detail panel (shadcn S
 ### Integration Points
 - Wire `onNodeClick` in `data-model-graph.tsx` to manage selected state
 - New side panel component co-located with data-model components
-- Link to `/catalog?blueprint={identifier}` for navigation
+- Link to `/catalog?type={identifier}` for navigation
 
 </code_context>
 
