@@ -112,3 +112,31 @@ class BlueprintResponse(BaseModel):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+
+class DataModelNode(BaseModel):
+    """A blueprint node in the data model graph."""
+
+    identifier: str
+    title: str
+    icon: str | None
+    description: str | None
+    entity_count: int
+
+
+class DataModelEdge(BaseModel):
+    """A relation edge between two blueprint nodes."""
+
+    source: str  # source blueprint identifier
+    target: str  # target blueprint identifier
+    relation_id: str  # relation key name
+    title: str  # human-readable relation name
+    many: bool  # single vs many cardinality
+    required: bool
+
+
+class DataModelGraphResponse(BaseModel):
+    """Aggregated graph response with all blueprint nodes and relation edges."""
+
+    nodes: list[DataModelNode]
+    edges: list[DataModelEdge]

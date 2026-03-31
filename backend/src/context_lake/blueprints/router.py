@@ -5,6 +5,9 @@ from context_lake.blueprints.schemas import (
     BlueprintCreate,
     BlueprintResponse,
     BlueprintUpdate,
+    DataModelEdge,
+    DataModelGraphResponse,
+    DataModelNode,
     SchemaChangeResponse,
 )
 from context_lake.blueprints.service import BlueprintService, get_blueprint_service
@@ -27,6 +30,56 @@ async def create_blueprint(
             response.status_code = 200
         return blueprint
     return await service.create(data)
+
+
+@router.get("/graph", response_model=DataModelGraphResponse)
+async def get_blueprint_graph(
+    service: BlueprintService = Depends(get_blueprint_service),
+):
+    """Return all blueprints and relations as an aggregated graph.
+
+    Entity counts are batch-computed via GROUP BY (API-01).
+    Reverse relations are filtered out to prevent duplicate edges (API-02).
+    """
+    # Fetch all blueprints (no pagination -- blueprint count is always small)
+    blueprints, _ = await service.list(cursor=None, limit=1000)
+
+    # Batch entity counts: single GROUP BY query (per API-01)
+    from sqlalchemy import func, select
+
+    from context_lake.entities.models import EntityModel
+
+    count_stmt = select(
+        EntityModel.blueprint_id, func.count()
+    ).group_by(EntityModel.blueprint_id)
+    result = await service.repo.session.execute(count_stmt)
+    count_map = dict(result.all())
+
+    nodes = []
+    edges = []
+    for bp in blueprints:
+        nodes.append(DataModelNode(
+            identifier=bp.identifier,
+            title=bp.title,
+            icon=bp.icon,
+            description=bp.description,
+            entity_count=count_map.get(bp.identifier, 0),
+        ))
+        # Extract forward relations only -- skip reverse (API-02)
+        for rel_key, rel_def in (bp.relations or {}).items():
+            if isinstance(rel_def, dict) and rel_def.get("_reverse_of"):
+                continue
+            target = rel_def.get("target") if isinstance(rel_def, dict) else rel_def.target
+            edges.append(DataModelEdge(
+                source=bp.identifier,
+                target=target,
+                relation_id=rel_key,
+                title=rel_def.get("title", rel_key) if isinstance(rel_def, dict) else rel_def.title,
+                many=rel_def.get("many", False) if isinstance(rel_def, dict) else rel_def.many,
+                required=rel_def.get("required", False) if isinstance(rel_def, dict) else rel_def.required,
+            ))
+
+    return DataModelGraphResponse(nodes=nodes, edges=edges)
 
 
 @router.get("/{identifier}", response_model=BlueprintResponse)
