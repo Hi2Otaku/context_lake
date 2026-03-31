@@ -1,3 +1,4 @@
+import type { DataModelGraphResponse } from "@/lib/types/data-model";
 import type { TraversalResponse } from "@/lib/types/graph";
 import { apiClient } from "./client";
 
@@ -8,4 +9,8 @@ export async function traverseEntity(
   return apiClient<TraversalResponse>(
     `/graph/traverse/${entityId}?depth=${depth}`
   );
+}
+
+export async function fetchDataModelGraph(): Promise<DataModelGraphResponse> {
+  return apiClient<DataModelGraphResponse>("/blueprints/graph");
 }
