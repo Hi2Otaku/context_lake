@@ -186,15 +186,12 @@ function LoadedContent({
         <p className="text-sm text-muted-foreground">
           {entityCount} {entityCount === 1 ? "entity" : "entities"}
         </p>
-        <Button
-          variant="default"
-          className="w-full"
-          render={(props) => (
-            <Link {...props} href={`/catalog?type=${identifier}`} />
-          )}
+        <Link
+          href={`/catalog?type=${identifier}`}
+          className="inline-flex w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
         >
           {ctaText}
-        </Button>
+        </Link>
       </div>
 
       <Separator />
