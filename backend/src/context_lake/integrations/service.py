@@ -181,9 +181,10 @@ class IntegrationService:
             # Blueprint cache to avoid repeated DB lookups
             blueprint_cache: dict[str, Any] = {}
 
-            # Process records
+            # Process records (Pass 1: entity upserts)
             created, updated = 0, 0
             errors_list: list[dict[str, Any]] = []
+            pending_relations: list[dict[str, Any]] = []
             for raw in raw_records:
                 try:
                     # Dispatch by __source_kind
@@ -225,6 +226,9 @@ class IntegrationService:
                         props = mapped.get("properties", {})
                         self.mapping_engine.validate_output(props, blueprint.schema_)
 
+                    # Extract __owner_refs for pass 2 (relation creation)
+                    owner_refs = mapped.pop("__owner_refs", [])
+
                     # Upsert entity
                     entity_data = EntityCreate(
                         identifier=mapped["identifier"],
@@ -239,6 +243,14 @@ class IntegrationService:
                         created += 1
                     else:
                         updated += 1
+
+                    # Collect relation data for pass 2
+                    if owner_refs:
+                        pending_relations.append({
+                            "source_identifier": mapped["identifier"],
+                            "source_blueprint_id": target_bp_id,
+                            "owner_refs": owner_refs,
+                        })
                 except Exception as e:
                     connector.record_error(raw, str(e))
                     errors_list.append(
@@ -247,6 +259,123 @@ class IntegrationService:
                             "error": str(e),
                         }
                     )
+
+            # Pass 2: Create relations from __owner_refs (per D-02)
+            relations_created = 0
+            # K8s kind -> blueprint identifier mapping (matches JQ mapping prefixes)
+            _kind_to_blueprint = {
+                "ReplicaSet": "k8s-replicaset",
+                "Deployment": "k8s-deployment",
+                "StatefulSet": "k8s-statefulset",
+                "DaemonSet": "k8s-daemonset",
+                "Job": "k8s-job",
+                "CronJob": "k8s-cronjob",
+                "Node": "k8s-node",
+            }
+            # K8s kind -> relation name on the source blueprint
+            _kind_to_relation = {
+                "ReplicaSet": "replicaset",
+                "Deployment": "deployment",
+                "StatefulSet": "statefulset",
+                "DaemonSet": "daemonset",
+                "Job": "job",
+                "CronJob": "cronjob",
+                "Node": "node",
+            }
+            # Blueprint -> identifier prefix (matching JQ mapping expressions)
+            _bp_to_prefix = {
+                "k8s-replicaset": "k8s-rs",
+                "k8s-deployment": "k8s-deploy",
+                "k8s-statefulset": "k8s-sts",
+                "k8s-daemonset": "k8s-ds",
+                "k8s-job": "k8s-job",
+                "k8s-cronjob": "k8s-cj",
+                "k8s-node": "k8s-node",
+            }
+
+            for rel_info in pending_relations:
+                try:
+                    source_entity = await self.entity_service.repo.get_by_identifier(
+                        rel_info["source_blueprint_id"], rel_info["source_identifier"]
+                    )
+                    if not source_entity:
+                        continue
+
+                    source_props = source_entity.properties or {}
+                    cluster = source_props.get("cluster", "")
+                    namespace = source_props.get("namespace", "")
+
+                    for ref in rel_info["owner_refs"]:
+                        owner_kind = ref.get("kind", "")
+                        owner_name = ref.get("name", "")
+                        if not owner_kind or not owner_name:
+                            continue
+
+                        target_bp_id_rel = _kind_to_blueprint.get(owner_kind)
+                        relation_name = _kind_to_relation.get(owner_kind)
+                        if not target_bp_id_rel or not relation_name:
+                            continue
+
+                        # Build owner identifier matching the JQ mapping pattern
+                        prefix = _bp_to_prefix.get(target_bp_id_rel, target_bp_id_rel)
+                        if namespace and owner_kind != "Node":
+                            owner_identifier = f"{prefix}-{cluster}-{namespace}-{owner_name}"
+                        else:
+                            owner_identifier = f"{prefix}-{cluster}-{owner_name}"
+
+                        target_entity = await self.entity_service.repo.get_by_identifier(
+                            target_bp_id_rel, owner_identifier
+                        )
+                        if not target_entity:
+                            # Owner entity may not exist yet -- skip silently
+                            continue
+
+                        try:
+                            await self.entity_service.repo.create_relation(
+                                source_id=source_entity.id,
+                                target_id=target_entity.id,
+                                relation_name=relation_name,
+                            )
+                            relations_created += 1
+                        except Exception:
+                            # Handle duplicate relations (IntegrityError) gracefully
+                            logger.debug(
+                                "Duplicate relation skipped: %s -> %s (%s)",
+                                rel_info["source_identifier"],
+                                owner_identifier,
+                                relation_name,
+                            )
+
+                    # Create namespace relation for namespaced entities
+                    if namespace and rel_info["source_blueprint_id"] != "k8s-namespace":
+                        ns_identifier = f"k8s-ns-{cluster}-{namespace}"
+                        ns_entity = await self.entity_service.repo.get_by_identifier(
+                            "k8s-namespace", ns_identifier
+                        )
+                        if ns_entity:
+                            try:
+                                await self.entity_service.repo.create_relation(
+                                    source_id=source_entity.id,
+                                    target_id=ns_entity.id,
+                                    relation_name="namespace",
+                                )
+                                relations_created += 1
+                            except Exception:
+                                logger.debug(
+                                    "Duplicate namespace relation skipped: %s -> %s",
+                                    rel_info["source_identifier"],
+                                    ns_identifier,
+                                )
+                except Exception as exc:
+                    # Relation creation failures should not fail the sync
+                    logger.warning(
+                        "Failed to create relation for %s: %s",
+                        rel_info.get("source_identifier", "unknown"),
+                        str(exc),
+                    )
+
+            if relations_created:
+                logger.info("Created %d relations from __owner_refs", relations_created)
 
             # Determine final status
             total = created + updated + len(errors_list)
