@@ -92,7 +92,7 @@ Plans:
   4. User can click a link in the side panel to navigate to the catalog page filtered to the selected blueprint's entities
 **Plans**: 1 plan
 Plans:
-- [ ] 14-01-PLAN.md -- [To be planned]
+- [ ] 14-01-PLAN.md -- Node selection state, BlueprintDetailPanel component, side panel layout, catalog navigation
 **UI hint**: yes
 
 ### Phase 15: Polish and Differentiators
