@@ -15,3 +15,15 @@
 - Relations REST API with create/list/delete endpoints, fixed Alembic migration chain, and 11 integration tests closing APUI-01
 
 ---
+
+## v1.1 Update Graph System (Shipped: 2026-03-31)
+
+**Phases completed:** 2 phases (9-10), schema validation pipeline
+
+**Key accomplishments:**
+
+- Schema validation pipeline with dry-run support, validator cache with invalidation
+- Two-pass blueprint seeding for circular relation dependencies
+- Entity provenance table and integration priority column (migration 007)
+
+---

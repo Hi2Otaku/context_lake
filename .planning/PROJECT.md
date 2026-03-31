@@ -8,17 +8,18 @@ An Internal Developer Portal (IDP) that provides a dynamic Software Catalog with
 
 A unified, automatically-synced catalog of all software entities and their relationships, queryable as a knowledge graph for impact analysis and dependency understanding.
 
-## Current Milestone: v1.1 Update Graph System
+## Current Milestone: v1.2 Redesign GraphUI
 
-**Goal:** Improve graph visualization, add real-time sync, entity provenance, derived properties, and schema validation
+**Goal:** Redesign the graph visualization to match Port.io's data model graph — a blueprint-level relationship diagram with polished node rendering, relation labels, and a standalone explorer page.
 
 **Target features:**
-- Full graph explorer page (standalone, multi-hop exploration)
-- Upgraded graph UI (better visibility, zoom, legend, node sizing)
-- Entity provenance — property-level source tracking with conflict resolution
-- Webhook real-time sync — push-based sync from source systems
-- Derived Properties — mirror properties and calculations (count, avg, sum, min, max)
-- Schema validation pipeline — validate blueprint changes against existing entities
+- Standalone data model graph page (blueprint-level, like Port.io /settings/data-model)
+- Rounded rectangle nodes with icon, blueprint name, and entity count
+- Color-coded blueprints with consistent palette
+- Labeled relation edges with direction arrows and single/many indicators
+- Click-to-select with side panel showing blueprint details
+- Zoom, pan, drag interaction with stable layout (no force jitter)
+- Dark/light theme support
 
 ## Current State (v1.0 shipped)
 
@@ -101,4 +102,4 @@ A unified, automatically-synced catalog of all software entities and their relat
 This document evolves at phase transitions and milestone boundaries.
 
 ---
-*Last updated: 2026-03-31 — v1.1 milestone started*
+*Last updated: 2026-03-31 — v1.2 milestone started*
