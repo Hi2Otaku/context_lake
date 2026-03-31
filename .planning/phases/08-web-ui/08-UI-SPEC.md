@@ -21,7 +21,7 @@ created: 2026-03-31
 | Preset | default (neutral theme, customized below) |
 | Component library | Radix UI (via shadcn/ui) |
 | Icon library | lucide-react (shadcn/ui default) |
-| Font | Inter via `next/font/google` (weight 400, 500, 600) |
+| Font | Inter via `next/font/google` (weight 400, 600) |
 
 **Note:** `components.json` does not exist yet. The first execution plan must run `npx shadcn@latest init` to bootstrap the frontend project. shadcn/ui components are copied into the project, not installed as dependencies.
 
@@ -50,7 +50,7 @@ Exceptions: Touch targets on sidebar nav items use 40px height minimum for comfo
 | Role | Size | Weight | Line Height | Usage |
 |------|------|--------|-------------|-------|
 | Body | 14px | 400 (regular) | 1.5 | Table cells, property values, descriptions |
-| Label | 12px | 500 (medium) | 1.4 | Column headers, field labels, metadata captions, badges |
+| Label | 12px | 400 (regular) | 1.4 | Column headers, field labels, metadata captions, badges. Differentiated from body by smaller size and `muted-foreground` color. |
 | Heading | 20px | 600 (semibold) | 1.2 | Page titles, entity name on detail page, section headings |
 | Display | 28px | 600 (semibold) | 1.2 | Catalog page title only |
 
@@ -117,7 +117,7 @@ shadcn/ui components required for this phase (source: shadcn official registry o
 | `skeleton` | Loading states for table rows, cards, entity detail | All |
 | `separator` | Section dividers | Entity Detail |
 | `scroll-area` | Sidebar nav when many blueprint types | Sidebar |
-| `tooltip` | Truncated text hover, icon button labels | All |
+| `tooltip` | Truncated text hover, icon button labels, collapsed sidebar nav tooltips | All |
 | `sidebar` | App shell collapsible sidebar | App Shell |
 | `sheet` | Mobile sidebar overlay (responsive) | App Shell |
 | `toggle` | Table/card view switch | Catalog |
@@ -153,6 +153,14 @@ shadcn/ui components required for this phase (source: shadcn official registry o
 - Top bar height: 48px
 - Main content max-width: 1280px, centered with `mx-auto`
 - Main content padding: 24px (lg token)
+- Collapsed sidebar tooltips: each icon-only nav item shows a tooltip on hover with the full label (see Sidebar Tooltip Copy below)
+
+**Sidebar Tooltip Copy (collapsed/icon-only state):**
+
+| Nav Item Icon | Tooltip Text |
+|---------------|-------------|
+| LayoutGrid icon | "Catalog" |
+| Search icon | "Search" |
 
 ### Catalog Browser (D-01, D-02)
 
@@ -186,7 +194,7 @@ shadcn/ui components required for this phase (source: shadcn official registry o
 
 **Properties tab:**
 - Two-column key-value layout at 768px+, single column below
-- Keys: label style (12px, medium weight, muted foreground)
+- Keys: label style (12px, regular weight, muted foreground)
 - Values: body style (14px, regular weight)
 - Property types rendered as:
   - `string`: plain text
@@ -249,13 +257,15 @@ shadcn/ui components required for this phase (source: shadcn official registry o
 | Loading state (table) | Skeleton rows (no text copy needed) |
 | Loading state (entity detail) | Skeleton blocks for header + tab content |
 | Delete confirmation | "Delete entity": "Are you sure you want to delete [entity name]? This action cannot be undone." |
-| Delete confirm button | "Delete" (destructive variant) |
+| Delete confirm button | "Delete Entity" (destructive variant) |
 | Delete cancel button | "Cancel" |
 | Search placeholder | "Search entities... (Cmd+K)" |
 | Sidebar heading | "Catalog" |
 | Sidebar types heading | "Entity Types" |
 | Theme toggle tooltip (light) | "Switch to dark mode" |
 | Theme toggle tooltip (dark) | "Switch to light mode" |
+| Sidebar collapsed tooltip (Catalog) | "Catalog" |
+| Sidebar collapsed tooltip (Search) | "Search" |
 
 ---
 
@@ -266,6 +276,7 @@ shadcn/ui components required for this phase (source: shadcn official registry o
 | Table row | transparent bg | muted bg | ring-2 primary (keyboard) | opacity-50 | skeleton |
 | Card | border-border | border-primary, shadow-sm | ring-2 primary | opacity-50 | skeleton |
 | Sidebar nav item | transparent | muted bg | primary left-border (2px), muted bg | n/a | n/a |
+| Sidebar nav item (collapsed) | transparent | muted bg + tooltip shown | primary left-border (2px), muted bg | n/a | n/a |
 | Search input | border-input | border-primary | ring-2 primary | n/a | n/a |
 | Tab | muted-foreground | foreground | foreground + bottom-border primary (2px) | n/a | n/a |
 | Button (primary) | primary bg | primary/90 bg | ring-2 ring-offset-2 | opacity-50 | spinner icon |
@@ -278,7 +289,7 @@ shadcn/ui components required for this phase (source: shadcn official registry o
 | Breakpoint | Width | Layout Changes |
 |------------|-------|----------------|
 | mobile | < 768px | Sidebar collapses to sheet overlay, card grid 1-col, table horizontal scroll, search full-width |
-| tablet | 768px - 1279px | Sidebar collapsed by default (icon-only), card grid 2-col, properties 2-col |
+| tablet | 768px - 1279px | Sidebar collapsed by default (icon-only with tooltips), card grid 2-col, properties 2-col |
 | desktop | >= 1280px | Sidebar expanded, card grid 3-col, properties 2-col, full table |
 
 ---
