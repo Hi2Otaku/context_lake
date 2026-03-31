@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 phase: 13
 phase_name: Core Graph Rendering
 design_system: shadcn/ui v4 (base-nova style, neutral base, oklch)
@@ -44,12 +44,12 @@ Source: CONTEXT.md locked decision (~180x80px nodes), dagre tuning at Claude's d
 
 ## Typography
 
-3 sizes, 2 weights. Inherits project font stack (`--font-sans` / Geist Sans).
+2 sizes, 2 weights. Inherits project font stack (`--font-sans` / Geist Sans).
 
 | Role | Size | Weight | Line Height | Usage |
 |------|------|--------|-------------|-------|
 | Node title | 14px | 600 (semibold) | 1.2 | Blueprint name inside node |
-| Entity count badge | 12px | 500 (medium) | 1.0 | Pill badge text inside node |
+| Entity count badge | 12px | 400 (regular) | 1.0 | Pill badge text inside node (differentiated by pill container, not weight) |
 | Edge label | 12px | 400 (regular) | 1.0 | Relation name + cardinality on edge |
 
 Page heading ("Data Model") already established at 28px/600/1.2 from Phase 12 page shell. Not re-specified here.
@@ -134,7 +134,7 @@ accent bar (4px wide, full height, node's accent color)
 - Icon region: 24x24px, left side after accent bar
 - Icon rendering: If `icon` field is a Lucide icon name, render Lucide component; if emoji, render as text; if null, render first letter of title in a 24px colored circle using accent color
 - Title: 14px semibold, truncated with ellipsis if exceeds available width
-- Entity count badge: `Badge` component (variant="secondary"), 12px medium, bottom-right area
+- Entity count badge: `Badge` component (variant="secondary"), 12px regular, bottom-right area
 - Node border-radius: `var(--radius-lg)` (inherits from design system, ~0.625rem)
 - Node border: 1px solid, node-specific border color from palette
 
