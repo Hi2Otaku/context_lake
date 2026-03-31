@@ -101,7 +101,7 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 05-01-PLAN.md -- K8s blueprint definitions (10 types), JQ mappings, test fixtures, kubernetes dependency
+- [x] 05-01-PLAN.md -- K8s blueprint definitions (10 types), JQ mappings, test fixtures, kubernetes dependency
 - [ ] 05-02-PLAN.md -- KubernetesConnector implementation with auth, pagination, namespace filtering, and tests
 
 ### Phase 6: Knowledge Graph
@@ -160,7 +160,7 @@ Note: Phases 4 and 5 can execute in parallel (both depend on Phase 3, not on eac
 | 2. Entity Engine & API | 4/4 | Complete | 2026-03-30 |
 | 3. Integration Framework | 3/3 | Complete   | 2026-03-30 |
 | 4. Git Connectors | 2/3 | In Progress|  |
-| 5. Kubernetes Connector | 0/2 | Not started | - |
+| 5. Kubernetes Connector | 1/2 | In Progress|  |
 | 6. Knowledge Graph | 0/2 | Not started | - |
 | 7. Semantic Search | 0/1 | Not started | - |
 | 8. Web UI | 0/2 | Not started | - |

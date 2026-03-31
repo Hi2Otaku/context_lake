@@ -24,7 +24,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **INTG-01**: Connector base class with hooks for auth, fetch, error handling, normalization, and state tracking
 - [x] **INTG-02**: GitLab connector syncs repositories, teams, languages, and CI status as catalog entities
 - [x] **INTG-03**: GitHub connector syncs repositories, teams, languages, and CI status as catalog entities
-- [ ] **INTG-04**: Kubernetes connector syncs namespaces, deployments, pods, services, and health status
+- [x] **INTG-04**: Kubernetes connector syncs namespaces, deployments, pods, services, and health status
 - [x] **INTG-05**: JQ-based mapping engine transforms raw source data into entities using configurable JQ expressions
 - [x] **INTG-06**: Full sync fetches all data from a source system on initial connection
 - [x] **INTG-07**: Incremental polling sync fetches only changes since last sync at configurable intervals
@@ -110,7 +110,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INTG-01 | Phase 3 | Complete |
 | INTG-02 | Phase 4 | Complete |
 | INTG-03 | Phase 4 | Complete |
-| INTG-04 | Phase 5 | Pending |
+| INTG-04 | Phase 5 | Complete |
 | INTG-05 | Phase 3 | Complete |
 | INTG-06 | Phase 3 | Complete |
 | INTG-07 | Phase 3 | Complete |
