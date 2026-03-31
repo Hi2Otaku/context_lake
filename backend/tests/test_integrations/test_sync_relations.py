@@ -23,6 +23,7 @@ def _make_integration(connector_type="mock", sync_state=None):
         target_blueprint_id="k8s-pod",
         credentials_encrypted="fake-encrypted",
         sync_state=sync_state or {},
+        priority=100,
     )
 
 
