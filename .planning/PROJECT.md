@@ -30,8 +30,8 @@ A unified, automatically-synced catalog of all software entities and their relat
 - ✓ Kubernetes connector — namespaces, deployments, pods, services, health — Phase 5
 - [ ] Webhook real-time sync
 - [ ] Entity provenance — track which integration sourced which properties, conflict resolution
-- [ ] Knowledge Graph construction — entities and relations as graph nodes/edges, implicit nodes (temporal, metric)
-- [ ] Multi-hop graph queries — dependency traversal, impact analysis, blast radius
+- ✓ Knowledge Graph construction — entities and relations as graph nodes/edges — Phase 6
+- ✓ Multi-hop graph queries — dependency traversal, impact analysis, blast radius — Phase 6
 - [ ] Semantic search — vector embeddings for natural language entity search
 - [ ] Web UI — catalog browser (table/card view), entity detail page, blueprint editor, graph visualization, search
 
@@ -89,4 +89,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-31 after Phase 5 completion*
+*Last updated: 2026-03-31 after Phase 6 completion*
