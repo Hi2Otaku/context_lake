@@ -8,6 +8,18 @@ An Internal Developer Portal (IDP) that provides a dynamic Software Catalog with
 
 A unified, automatically-synced catalog of all software entities and their relationships, queryable as a knowledge graph for impact analysis and dependency understanding.
 
+## Current Milestone: v1.1 Update Graph System
+
+**Goal:** Improve graph visualization, add real-time sync, entity provenance, derived properties, and schema validation
+
+**Target features:**
+- Full graph explorer page (standalone, multi-hop exploration)
+- Upgraded graph UI (better visibility, zoom, legend, node sizing)
+- Entity provenance — property-level source tracking with conflict resolution
+- Webhook real-time sync — push-based sync from source systems
+- Derived Properties — mirror properties and calculations (count, avg, sum, min, max)
+- Schema validation pipeline — validate blueprint changes against existing entities
+
 ## Current State (v1.0 shipped)
 
 - **Backend:** ~7,000 LOC Python (FastAPI + SQLAlchemy + asyncpg), 425 tests
@@ -89,4 +101,4 @@ A unified, automatically-synced catalog of all software entities and their relat
 This document evolves at phase transitions and milestone boundaries.
 
 ---
-*Last updated: 2026-03-31 after v1.0 milestone*
+*Last updated: 2026-03-31 — v1.1 milestone started*
