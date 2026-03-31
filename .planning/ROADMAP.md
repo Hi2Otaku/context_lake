@@ -35,7 +35,7 @@
 - [x] **Phase 12: Frontend Foundation** - TypeScript types, data-fetching hook, navigable page shell at /data-model with sidebar entry (completed 2026-03-31)
 - [x] **Phase 13: Core Graph Rendering** - Blueprint nodes, color-coded palette, dagre layout, labeled edges, and theme support via React Flow (completed 2026-03-31)
 - [x] **Phase 14: Interactions and Side Panel** - Click-to-select, blueprint detail panel, zoom/pan controls, and catalog click-through (completed 2026-03-31)
-- [ ] **Phase 15: Polish and Differentiators** - Minimap and color legend for orientation and visual clarity
+- [x] **Phase 15: Polish and Differentiators** - Minimap and color legend for orientation and visual clarity (completed 2026-03-31)
 
 ## Phase Details
 
@@ -104,7 +104,7 @@ Plans:
   2. A color legend is displayed showing which color maps to which blueprint type, auto-generated from the active palette
 **Plans**: 1 plan
 Plans:
-- [ ] 15-01-PLAN.md -- MiniMap and ColorLegend overlays on graph canvas
+- [x] 15-01-PLAN.md -- MiniMap and ColorLegend overlays on graph canvas
 **UI hint**: yes
 
 ## Progress
@@ -124,4 +124,4 @@ Plans:
 | 12. Frontend Foundation | v1.2 | 1/1 | Complete   | 2026-03-31 |
 | 13. Core Graph Rendering | v1.2 | 2/2 | Complete    | 2026-03-31 |
 | 14. Interactions and Side Panel | v1.2 | 1/1 | Complete    | 2026-03-31 |
-| 15. Polish and Differentiators | v1.2 | 0/1 | Not started | - |
+| 15. Polish and Differentiators | v1.2 | 1/1 | Complete   | 2026-03-31 |

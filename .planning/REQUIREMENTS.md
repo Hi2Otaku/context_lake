@@ -30,8 +30,8 @@ Requirements for the blueprint-level data model graph redesign. Port.io Builder 
 
 ### Polish
 
-- [ ] **POL-01**: Minimap for orientation in larger blueprint graphs
-- [ ] **POL-02**: Color legend auto-generated from blueprint palette
+- [x] **POL-01**: Minimap for orientation in larger blueprint graphs
+- [x] **POL-02**: Color legend auto-generated from blueprint palette
 
 ## Carried Forward (from v1.1 — not in this milestone)
 
@@ -68,8 +68,8 @@ Requirements for the blueprint-level data model graph redesign. Port.io Builder 
 | INT-02 | Phase 14 | Complete |
 | INT-03 | Phase 14 | Complete |
 | INT-04 | Phase 14 | Complete |
-| POL-01 | Phase 15 | Pending |
-| POL-02 | Phase 15 | Pending |
+| POL-01 | Phase 15 | Complete |
+| POL-02 | Phase 15 | Complete |
 
 **Coverage:**
 - v1.2 requirements: 14 total
