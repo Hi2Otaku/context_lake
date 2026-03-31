@@ -14,6 +14,8 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.ext.compiler import compiles
 
+from pgvector.sqlalchemy import Vector
+
 from context_lake.celery_app import celery_app as _celery_app
 from context_lake.config import settings
 from context_lake.database import Base, get_session
@@ -41,6 +43,11 @@ def compile_jsonb_sqlite(type_, compiler, **kw):
 @compiles(PG_UUID, "sqlite")
 def compile_uuid_sqlite(type_, compiler, **kw):
     return "VARCHAR(36)"
+
+
+@compiles(Vector, "sqlite")
+def compile_vector_sqlite(type_, compiler, **kw):
+    return f"VARCHAR({type_.dim})"
 
 
 @pytest.fixture(scope="session")
@@ -73,6 +80,7 @@ async def create_tables(async_engine):
     from context_lake.blueprints.models import BlueprintModel  # noqa: F401
     from context_lake.entities.models import EntityModel  # noqa: F401
     from context_lake.integrations.models import IntegrationConfig, MappingConfig, SyncRun  # noqa: F401
+    from context_lake.embeddings.models import EntityEmbedding  # noqa: F401
     from context_lake.relations.models import EntityRelationModel  # noqa: F401
 
     async with async_engine.begin() as conn:

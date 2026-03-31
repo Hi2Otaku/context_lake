@@ -14,10 +14,12 @@ dependencies = [
     "jq>=1.11.0,<2.0.0",
     "kubernetes>=31.0.0,<32.0.0",
     "neo4j>=6.1.0,<7.0.0",
+    "pgvector>=0.4.0,<0.5.0",
     "pydantic-settings>=2.0.0,<3.0.0",
     "pyjwt>=2.12.0,<3.0.0",
     "pwdlib[bcrypt]>=0.3.0,<1.0.0",
     "sqlalchemy[asyncio]>=2.0.48,<2.1.0",
+    "sentence-transformers>=5.0.0,<6.0.0",
     "structlog>=24.0.0",
 ]
 

@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     neo4j_password: str = "dev_password"
     neo4j_enabled: bool = True
 
+    # Embedding / semantic search
+    embedding_model: str = "all-MiniLM-L6-v2"
+    embedding_dim: int = 384
+    embedding_enabled: bool = True
+
     model_config = SettingsConfigDict(env_file="../.env", env_file_encoding="utf-8")
 
 
