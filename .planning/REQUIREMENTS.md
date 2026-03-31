@@ -21,8 +21,8 @@ Requirements for the graph system update. Each maps to roadmap phases.
 
 ### Entity Provenance
 
-- [ ] **PROV-01**: System tracks which integration sourced each entity property with timestamp and connector ID
-- [ ] **PROV-02**: System resolves conflicts when multiple connectors write the same property using priority rules (manual > connector, newer > older) with audit trail
+- [x] **PROV-01**: System tracks which integration sourced each entity property with timestamp and connector ID
+- [x] **PROV-02**: System resolves conflicts when multiple connectors write the same property using priority rules (manual > connector, newer > older) with audit trail
 - [ ] **PROV-03**: Entity detail UI shows provenance badges on properties indicating their source
 
 ### Derived Properties
@@ -68,8 +68,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | GVIZ-04 | Phase 13 | Pending |
 | SYNC-01 | Phase 12 | Pending |
 | SYNC-02 | Phase 12 | Pending |
-| PROV-01 | Phase 9 | Pending |
-| PROV-02 | Phase 9 | Pending |
+| PROV-01 | Phase 9 | Complete |
+| PROV-02 | Phase 9 | Complete |
 | PROV-03 | Phase 9 | Pending |
 | DERV-01 | Phase 11 | Pending |
 | DERV-02 | Phase 11 | Pending |

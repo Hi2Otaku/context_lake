@@ -42,8 +42,8 @@
   4. User can see the full audit trail for any property that had conflicting writes
 **Plans**: 3 plans
 Plans:
-- [ ] 09-01-PLAN.md — Provenance model, repository, service with conflict resolution, migration
-- [ ] 09-02-PLAN.md — Wire provenance into EntityService/IntegrationService, API endpoints
+- [x] 09-01-PLAN.md — Provenance model, repository, service with conflict resolution, migration
+- [x] 09-02-PLAN.md — Wire provenance into EntityService/IntegrationService, API endpoints
 - [ ] 09-03-PLAN.md — Frontend provenance badges, history, connector filter on Properties tab
 **UI hint**: yes
 
@@ -103,7 +103,7 @@ Plans:
 | 6. Knowledge Graph | v1.0 | 2/2 | Complete | 2026-03-31 |
 | 7. Semantic Search | v1.0 | 2/2 | Complete | 2026-03-31 |
 | 8. Web UI | v1.0 | 2/2 | Complete | 2026-03-31 |
-| 9. Entity Provenance | v1.1 | 0/3 | Planning complete | - |
+| 9. Entity Provenance | v1.1 | 2/3 | In Progress|  |
 | 10. Schema Validation Pipeline | v1.1 | 0/? | Not started | - |
 | 11. Derived Properties | v1.1 | 0/? | Not started | - |
 | 12. Webhook Real-time Sync | v1.1 | 0/? | Not started | - |
