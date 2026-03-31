@@ -4,10 +4,10 @@ milestone: v1.2
 milestone_name: Redesign GraphUI
 status: active
 stopped_at: null
-last_updated: "2026-03-31T12:00:00.000Z"
+last_updated: "2026-03-31T14:00:00.000Z"
 last_activity: 2026-03-31
 progress:
-  total_phases: 0
+  total_phases: 5
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -25,12 +25,22 @@ See: .planning/PROJECT.md (updated 2026-03-31)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-03-31 — Milestone v1.2 started
+Phase: 11 - Backend Aggregation Endpoint
+Plan: Not started
+Status: Roadmap created, ready for phase planning
+Last activity: 2026-03-31 — Roadmap created for v1.2
 
 Progress: [░░░░░░░░░░] 0%
+
+## Phase Overview
+
+| Phase | Status |
+|-------|--------|
+| 11. Backend Aggregation Endpoint | Not started |
+| 12. Frontend Foundation | Not started |
+| 13. Core Graph Rendering | Not started |
+| 14. Interactions and Side Panel | Not started |
+| 15. Polish and Differentiators | Not started |
 
 ## Performance Metrics
 
@@ -77,6 +87,15 @@ Progress: [░░░░░░░░░░] 0%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
+
+- React Flow (`@xyflow/react`) for blueprint graph, keeping `react-force-graph-2d` for entity graph
+- Dagre for deterministic hierarchical layout (no force simulation)
+- Server-side aggregation endpoint to prevent N+1 entity count queries
+- Client-side deterministic color palette (no backend color storage)
+- Side panel as conditional div, not shadcn Sheet (avoids portal click interception)
+- PostgreSQL only for graph endpoint (blueprint schema data, not Neo4j)
+
+Historical decisions (v1.0-v1.1):
 
 - PostgreSQL + Neo4j dual store from day one (graph is core scope)
 - JQ for mapping engine (Port.io pattern)
@@ -136,6 +155,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-31T12:00:00Z
-Stopped at: Milestone v1.2 started — defining requirements
-Resume file: .planning/PROJECT.md
+Last session: 2026-03-31T14:00:00Z
+Stopped at: Roadmap created for v1.2 -- ready for phase planning
+Resume file: .planning/ROADMAP.md
+Next action: `/gsd:plan-phase 11`

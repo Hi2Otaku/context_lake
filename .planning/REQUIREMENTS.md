@@ -54,16 +54,28 @@ Requirements for the blueprint-level data model graph redesign. Port.io Builder 
 
 ## Traceability
 
-Updated during roadmap creation.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (populated by roadmapper) | | |
+| API-01 | Phase 11 | Pending |
+| API-02 | Phase 11 | Pending |
+| GRAPH-01 | Phase 12 | Pending |
+| GRAPH-02 | Phase 13 | Pending |
+| GRAPH-03 | Phase 13 | Pending |
+| GRAPH-04 | Phase 13 | Pending |
+| GRAPH-05 | Phase 13 | Pending |
+| GRAPH-06 | Phase 13 | Pending |
+| INT-01 | Phase 14 | Pending |
+| INT-02 | Phase 14 | Pending |
+| INT-03 | Phase 14 | Pending |
+| INT-04 | Phase 14 | Pending |
+| POL-01 | Phase 15 | Pending |
+| POL-02 | Phase 15 | Pending |
 
 **Coverage:**
 - v1.2 requirements: 14 total
-- Mapped to phases: 0 (pending roadmap)
-- Unmapped: 14
+- Mapped to phases: 14
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-31*
+*Traceability updated: 2026-03-31*
