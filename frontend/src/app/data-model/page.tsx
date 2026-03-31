@@ -56,9 +56,9 @@ export default function DataModelPage() {
     );
   }
 
-  // Success state -- full-bleed graph (breaks out of parent max-w and padding)
+  // Success state -- full-bleed graph (breaks out of parent padding)
   return (
-    <div className="-mx-6 -mt-6" style={{ width: "calc(100% + 3rem)" }}>
+    <div className="-mx-6 -mt-6 -mb-6 h-[calc(100vh-48px)]" style={{ width: "calc(100% + 3rem)" }}>
       <DataModelGraph data={data} />
     </div>
   );

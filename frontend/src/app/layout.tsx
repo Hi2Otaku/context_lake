@@ -32,9 +32,11 @@ export default function RootLayout({
               <AppSidebar />
               <SidebarInset>
                 <TopBar />
-                <main className="max-w-[1280px] mx-auto p-6">
-                  {children}
-                </main>
+                <div className="flex-1 overflow-auto">
+                  <div className="max-w-[1280px] mx-auto p-6 h-full">
+                    {children}
+                  </div>
+                </div>
               </SidebarInset>
             </SidebarProvider>
           </TooltipProvider>

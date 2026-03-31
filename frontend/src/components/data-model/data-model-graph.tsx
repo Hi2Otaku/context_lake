@@ -76,7 +76,7 @@ export function DataModelGraph({ data }: DataModelGraphProps) {
   }, [data, isDark]);
 
   return (
-    <div className="h-[calc(100vh-48px)]" style={{ width: "100%" }}>
+    <div style={{ width: "100%", height: "100%" }}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
