@@ -7,6 +7,7 @@ import {
   Background,
   BackgroundVariant,
   MarkerType,
+  MiniMap,
 } from "@xyflow/react";
 import type { Node, Edge, NodeMouseHandler } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
@@ -14,6 +15,7 @@ import { useTheme } from "next-themes";
 
 import { BlueprintNode } from "./blueprint-node";
 import { BlueprintDetailPanel } from "./blueprint-detail-panel";
+import { ColorLegend } from "./color-legend";
 import { getBlueprintColor } from "@/lib/utils/palette";
 import { getLayoutedElements } from "@/lib/utils/layout-dagre";
 import type { DataModelGraphResponse } from "@/lib/types/data-model";
@@ -122,8 +124,21 @@ export function DataModelGraph({ data }: DataModelGraphProps) {
           onPaneClick={handlePaneClick}
         >
           <Controls position="bottom-left" />
+          <MiniMap
+            position="bottom-right"
+            nodeColor={(node) => {
+              const color = (node.data as { color?: { fill: string } }).color;
+              return color?.fill ?? "var(--muted)";
+            }}
+            maskColor={isDark ? "rgba(20,20,20,0.6)" : "rgba(255,255,255,0.6)"}
+            style={{ borderRadius: "var(--radius)" }}
+          />
           <Background variant={BackgroundVariant.Dots} color="var(--border)" />
         </ReactFlow>
+        <ColorLegend
+          items={data.nodes.map((n) => ({ identifier: n.identifier, title: n.title }))}
+          isDark={isDark}
+        />
       </div>
       {selectedNodeId && selectedNode && (
         <div className="w-[400px] flex-shrink-0 border-l border-border bg-card motion-safe:transition-all motion-safe:duration-200 overflow-hidden">
