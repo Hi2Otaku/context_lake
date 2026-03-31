@@ -131,7 +131,7 @@ Plans:
 
 Plans:
 - [x] 07-01-PLAN.md -- Embedding infrastructure: EmbeddingClient singleton, EntityEmbedding model, EmbeddingService, pgvector migration, config
-- [ ] 07-02-PLAN.md -- Semantic search endpoint, entity/integration service hooks, tests
+- [x] 07-02-PLAN.md -- Semantic search endpoint, entity/integration service hooks, tests
 
 ### Phase 8: Web UI
 **Goal**: Users can browse, explore, and search the entire catalog through a web interface that surfaces entity details, relations, and connections
