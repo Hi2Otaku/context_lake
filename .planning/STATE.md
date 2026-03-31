@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-03-30)
 ## Current Position
 
 Phase: 8
-Plan: Not started
-Status: Phase complete — ready for verification
+Plan: 1 of 2
+Status: Executing
 Last activity: 2026-03-31
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
@@ -67,6 +67,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 06 P02 | 5min | 2 tasks | 8 files |
 | Phase 07 P01 | 8min | 2 tasks | 11 files |
 | Phase 07 P02 | 6min | 2 tasks | 7 files |
+| Phase 08 P01 | 10min | 2 tasks | 64 files |
 
 ## Accumulated Context
 
@@ -113,6 +114,8 @@ Recent decisions affecting current work:
 - [Phase 07]: ON CONFLICT upsert in EmbeddingService for idempotent embedding updates
 - [Phase 07]: Semantic search uses limit parameter not cursor-based pagination for similarity-ranked results
 - [Phase 07]: Embedding hooks follow same optional injection pattern as graph_sync in EntityService
+- [Phase 08]: shadcn/ui v4 uses base-ui render prop pattern instead of Radix asChild for component composition
+- [Phase 08]: Cursor-based pagination mapped to page index via cursors array tracking
 
 ### Pending Todos
 
@@ -126,6 +129,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-31T06:23:07.537Z
-Stopped at: Phase 8 planned (2 plans, 2 waves)
-Resume file: .planning/phases/08-web-ui/08-01-PLAN.md
+Last session: 2026-03-31T06:35:02Z
+Stopped at: Completed 08-01-PLAN.md (frontend foundation & catalog browser)
+Resume file: .planning/phases/08-web-ui/08-02-PLAN.md
