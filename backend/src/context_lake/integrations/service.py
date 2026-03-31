@@ -447,15 +447,18 @@ async def get_integration_service(
     session: AsyncSession = Depends(get_session),
 ) -> IntegrationService:
     """FastAPI dependency that provides an IntegrationService instance."""
+    from context_lake.embeddings.client import EmbeddingClient
+    from context_lake.embeddings.service import EmbeddingService
     from context_lake.graph.client import Neo4jClient
     from context_lake.graph.service import GraphSyncService
 
     encryptor = CredentialEncryptor(settings.fernet_key)
     graph_sync = GraphSyncService() if Neo4jClient.is_connected() else None
+    embedding_service = EmbeddingService(session) if EmbeddingClient.is_loaded() else None
     return IntegrationService(
         repo=IntegrationRepository(session),
         entity_service=EntityService(
-            EntityRepository(session), BlueprintRepository(session), graph_sync
+            EntityRepository(session), BlueprintRepository(session), graph_sync, embedding_service
         ),
         blueprint_repo=BlueprintRepository(session),
         encryptor=encryptor,

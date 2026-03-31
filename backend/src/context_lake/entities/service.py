@@ -30,10 +30,12 @@ class EntityService:
         entity_repo: EntityRepository,
         blueprint_repo: BlueprintRepository,
         graph_sync: GraphSyncService | None = None,
+        embedding_service: "EmbeddingService | None" = None,
     ) -> None:
         self.repo = entity_repo
         self.blueprint_repo = blueprint_repo
         self.graph_sync = graph_sync
+        self.embedding_service = embedding_service
 
     async def _validate_properties(
         self, blueprint_id: str, properties: dict
@@ -84,6 +86,8 @@ class EntityService:
         )
         if self.graph_sync:
             await self.graph_sync.sync_entity(entity)
+        if self.embedding_service:
+            await self.embedding_service.upsert_embedding(entity)
         return entity
 
     async def get(
@@ -159,6 +163,8 @@ class EntityService:
         updated_entity = await self.repo.update(entity.id, **kwargs)
         if self.graph_sync:
             await self.graph_sync.sync_entity(updated_entity)
+        if self.embedding_service:
+            await self.embedding_service.upsert_embedding(updated_entity)
         return updated_entity
 
     async def upsert(
@@ -188,6 +194,8 @@ class EntityService:
         )
         if self.graph_sync:
             await self.graph_sync.sync_entity(entity)
+        if self.embedding_service:
+            await self.embedding_service.upsert_embedding(entity)
         return entity, was_created
 
     async def delete_entity(
@@ -302,6 +310,10 @@ class EntityService:
         if self.graph_sync:
             await self.graph_sync.delete_entity(entity_id)
 
+        # 4b. Delete embedding before entity
+        if self.embedding_service:
+            await self.embedding_service.delete_embedding(entity_id)
+
         # 5. Delete the entity itself
         await self.repo.delete(entity_id)
 
@@ -330,7 +342,12 @@ async def get_entity_service(
     session: AsyncSession = Depends(get_session),
 ) -> EntityService:
     """FastAPI dependency that provides an EntityService instance."""
+    from context_lake.embeddings.client import EmbeddingClient
+    from context_lake.embeddings.service import EmbeddingService
     from context_lake.graph.client import Neo4jClient
 
     graph_sync = GraphSyncService() if Neo4jClient.is_connected() else None
-    return EntityService(EntityRepository(session), BlueprintRepository(session), graph_sync)
+    embedding_service = EmbeddingService(session) if EmbeddingClient.is_loaded() else None
+    return EntityService(
+        EntityRepository(session), BlueprintRepository(session), graph_sync, embedding_service
+    )
