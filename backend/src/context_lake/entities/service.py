@@ -1,6 +1,9 @@
 """Business logic layer for Entity operations with cascade behavior enforcement."""
 
+from __future__ import annotations
+
 import uuid
+from typing import TYPE_CHECKING, Any
 
 from fastapi import Depends
 from pydantic import ValidationError as PydanticValidationError
@@ -14,6 +17,10 @@ from context_lake.entities.repository import EntityRepository
 from context_lake.entities.schemas import EntityCreate, EntityUpdate
 from context_lake.exceptions import Conflict, NotFound, ValidationError
 from context_lake.graph.service import GraphSyncService
+
+if TYPE_CHECKING:
+    from context_lake.provenance.schemas import ProvenanceContext
+    from context_lake.provenance.service import ProvenanceService
 
 
 class EntityService:
@@ -31,11 +38,13 @@ class EntityService:
         blueprint_repo: BlueprintRepository,
         graph_sync: GraphSyncService | None = None,
         embedding_service: "EmbeddingService | None" = None,
+        provenance_service: "ProvenanceService | None" = None,
     ) -> None:
         self.repo = entity_repo
         self.blueprint_repo = blueprint_repo
         self.graph_sync = graph_sync
         self.embedding_service = embedding_service
+        self.provenance_service = provenance_service
 
     async def _validate_properties(
         self, blueprint_id: str, properties: dict
@@ -56,6 +65,23 @@ class EntityService:
             raise ValidationError(detail=str(exc))
 
         return validated.model_dump(mode="json")
+
+    async def _record_provenance(
+        self,
+        entity_id: uuid.UUID,
+        old_props: dict[str, Any],
+        new_props: dict[str, Any],
+        provenance_context: "ProvenanceContext",
+    ) -> None:
+        """Record per-property provenance for changed keys."""
+        all_keys = set(old_props) | set(new_props)
+        for key in all_keys:
+            old_val = old_props.get(key)
+            new_val = new_props.get(key)
+            if old_val != new_val:
+                await self.provenance_service.record_property_write(
+                    entity_id, key, new_val, old_val, provenance_context
+                )
 
     async def create(
         self, blueprint_id: str, data: EntityCreate
@@ -123,7 +149,11 @@ class EntityService:
         return await self.repo.list(blueprint_id, cursor, limit)
 
     async def update(
-        self, blueprint_id: str, identifier: str, data: EntityUpdate
+        self,
+        blueprint_id: str,
+        identifier: str,
+        data: EntityUpdate,
+        provenance_context: "ProvenanceContext | None" = None,
     ) -> EntityModel:
         """Update an entity with schema validation and owner enforcement.
 
@@ -131,6 +161,7 @@ class EntityService:
         2. Validate properties if provided (DMOD-07)
         3. Enforce non-empty owner if provided (DMOD-08)
         4. Build kwargs of non-None fields and update
+        5. Record provenance for changed properties
         """
         entity = await self.repo.get_by_identifier(blueprint_id, identifier)
         if entity is None:
@@ -160,7 +191,17 @@ class EntityService:
         if not kwargs:
             return entity
 
+        # Capture old properties for provenance diff
+        old_props = dict(entity.properties or {})
+
         updated_entity = await self.repo.update(entity.id, **kwargs)
+
+        # Record provenance for changed properties
+        if self.provenance_service and provenance_context and "properties" in kwargs:
+            await self._record_provenance(
+                updated_entity.id, old_props, kwargs["properties"], provenance_context
+            )
+
         if self.graph_sync:
             await self.graph_sync.sync_entity(updated_entity)
         if self.embedding_service:
@@ -168,13 +209,18 @@ class EntityService:
         return updated_entity
 
     async def upsert(
-        self, blueprint_id: str, data: EntityCreate
+        self,
+        blueprint_id: str,
+        data: EntityCreate,
+        provenance_context: "ProvenanceContext | None" = None,
     ) -> tuple[EntityModel, bool]:
         """Create or update an entity with schema validation and owner enforcement.
 
         1. Validate properties against blueprint schema
         2. Enforce owner requirement
-        3. Delegate to repository upsert
+        3. Fetch old properties for provenance diff (if provenance enabled)
+        4. Delegate to repository upsert
+        5. Record per-property provenance
         """
         validated_properties = await self._validate_properties(
             blueprint_id, data.properties
@@ -185,6 +231,13 @@ class EntityService:
                 detail="Entity must have at least one owner"
             )
 
+        # Fetch old entity for provenance diff
+        old_props: dict[str, Any] = {}
+        if self.provenance_service and provenance_context:
+            existing = await self.repo.get_by_identifier(blueprint_id, data.identifier)
+            if existing:
+                old_props = dict(existing.properties or {})
+
         entity, was_created = await self.repo.upsert(
             blueprint_id=blueprint_id,
             identifier=data.identifier,
@@ -192,6 +245,13 @@ class EntityService:
             owner=data.owner,
             properties=validated_properties,
         )
+
+        # Record provenance for changed properties
+        if self.provenance_service and provenance_context:
+            await self._record_provenance(
+                entity.id, old_props, validated_properties, provenance_context
+            )
+
         if self.graph_sync:
             await self.graph_sync.sync_entity(entity)
         if self.embedding_service:
@@ -345,9 +405,15 @@ async def get_entity_service(
     from context_lake.embeddings.client import EmbeddingClient
     from context_lake.embeddings.service import EmbeddingService
     from context_lake.graph.client import Neo4jClient
+    from context_lake.provenance.service import ProvenanceService as _PS
 
     graph_sync = GraphSyncService() if Neo4jClient.is_connected() else None
     embedding_service = EmbeddingService(session) if EmbeddingClient.is_loaded() else None
+    provenance_service = _PS(session)
     return EntityService(
-        EntityRepository(session), BlueprintRepository(session), graph_sync, embedding_service
+        EntityRepository(session),
+        BlueprintRepository(session),
+        graph_sync,
+        embedding_service,
+        provenance_service,
     )

@@ -17,6 +17,7 @@ from context_lake.entities.repository import EntityRepository
 from context_lake.entities.schemas import EntityCreate
 from context_lake.entities.service import EntityService
 from context_lake.exceptions import NotFound
+from context_lake.provenance.schemas import ProvenanceContext
 from context_lake.integrations.connector.base import BaseConnector
 from context_lake.integrations.encryption import CredentialEncryptor
 from context_lake.integrations.mapping_engine import MappingEngine
@@ -183,6 +184,15 @@ class IntegrationService:
             # Blueprint cache to avoid repeated DB lookups
             blueprint_cache: dict[str, Any] = {}
 
+            # Create provenance context from integration config
+            provenance_ctx = ProvenanceContext(
+                source_type="connector",
+                connector_id=integration.identifier,
+                connector_type=integration.connector_type,
+                sync_run_id=sync_run.id,
+                priority=integration.priority,
+            )
+
             # Process records (Pass 1: entity upserts)
             created, updated = 0, 0
             errors_list: list[dict[str, Any]] = []
@@ -239,7 +249,7 @@ class IntegrationService:
                         properties=mapped.get("properties", {}),
                     )
                     _, was_created = await self.entity_service.upsert(
-                        target_bp_id, entity_data
+                        target_bp_id, entity_data, provenance_context=provenance_ctx
                     )
                     if was_created:
                         created += 1
@@ -452,13 +462,16 @@ async def get_integration_service(
     from context_lake.graph.client import Neo4jClient
     from context_lake.graph.service import GraphSyncService
 
+    from context_lake.provenance.service import ProvenanceService as _PS
+
     encryptor = CredentialEncryptor(settings.fernet_key)
     graph_sync = GraphSyncService() if Neo4jClient.is_connected() else None
     embedding_service = EmbeddingService(session) if EmbeddingClient.is_loaded() else None
+    provenance_service = _PS(session)
     return IntegrationService(
         repo=IntegrationRepository(session),
         entity_service=EntityService(
-            EntityRepository(session), BlueprintRepository(session), graph_sync, embedding_service
+            EntityRepository(session), BlueprintRepository(session), graph_sync, embedding_service, provenance_service
         ),
         blueprint_repo=BlueprintRepository(session),
         encryptor=encryptor,

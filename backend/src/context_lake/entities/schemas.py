@@ -45,5 +45,6 @@ class EntityResponse(BaseModel):
     properties: dict[str, Any]
     created_at: datetime
     updated_at: datetime
+    conflicts_count: int = 0
 
     model_config = ConfigDict(from_attributes=True)
