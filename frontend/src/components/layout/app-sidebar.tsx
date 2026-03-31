@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutGrid, Search } from "lucide-react";
+import { GitFork, LayoutGrid, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -21,6 +21,7 @@ import { useBlueprints } from "@/lib/hooks/use-blueprints";
 
 const navItems = [
   { title: "Catalog", href: "/catalog", icon: LayoutGrid },
+  { title: "Data Model", href: "/data-model", icon: GitFork },
   { title: "Search", href: "/search", icon: Search },
 ];
 
