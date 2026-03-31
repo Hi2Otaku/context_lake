@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 2: Entity Engine & API** - Entity CRUD with schema validation, REST API endpoints, and JWT authentication
 - [x] **Phase 3: Integration Framework** - Connector plugin architecture, JQ mapping engine, full sync, and incremental polling (completed 2026-03-30)
 - [ ] **Phase 4: Git Connectors** - GitLab and GitHub connectors syncing repos, teams, languages, and CI status
-- [x] **Phase 5: Kubernetes Connector** - Kubernetes connector syncing namespaces, deployments, pods, services, and health (completed 2026-03-31)
+- [x] **Phase 5: Kubernetes Connector** - Kubernetes connector syncing namespaces, deployments, pods, services, and health (completed 2026-03-31)
 - [ ] **Phase 6: Knowledge Graph** - Neo4j graph construction, dual-store sync, multi-hop traversal, and blast radius analysis
 - [ ] **Phase 7: Semantic Search** - Vector embeddings and natural language entity search
 - [ ] **Phase 8: Web UI** - Catalog browser, entity detail pages, and global search interface
@@ -113,11 +113,11 @@ Plans:
   2. User can execute multi-hop dependency traversal queries with configurable depth (1-5 hops)
   3. User can run blast radius / impact analysis queries ("what breaks if service X goes down?") and get a list of affected entities
   4. PostgreSQL and Neo4j stay consistent -- changes to entities in PostgreSQL propagate to Neo4j, and a reconciliation mechanism detects drift
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 06-01: TBD
-- [ ] 06-02: TBD
+- [ ] 06-01-PLAN.md -- Neo4j client, GraphSyncService, service-layer hooks in EntityService/RelationService/IntegrationService, Docker Compose
+- [ ] 06-02-PLAN.md -- Cypher query builders, traversal/blast-radius/rebuild/health endpoints, graph REST router
 
 ### Phase 7: Semantic Search
 **Goal**: Users can find entities using natural language queries instead of exact-match filters
