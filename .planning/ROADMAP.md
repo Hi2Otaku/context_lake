@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 2: Entity Engine & API** - Entity CRUD with schema validation, REST API endpoints, and JWT authentication
 - [x] **Phase 3: Integration Framework** - Connector plugin architecture, JQ mapping engine, full sync, and incremental polling (completed 2026-03-30)
 - [ ] **Phase 4: Git Connectors** - GitLab and GitHub connectors syncing repos, teams, languages, and CI status
-- [ ] **Phase 5: Kubernetes Connector** - Kubernetes connector syncing namespaces, deployments, pods, services, and health
+- [x] **Phase 5: Kubernetes Connector** - Kubernetes connector syncing namespaces, deployments, pods, services, and health (completed 2026-03-31)
 - [ ] **Phase 6: Knowledge Graph** - Neo4j graph construction, dual-store sync, multi-hop traversal, and blast radius analysis
 - [ ] **Phase 7: Semantic Search** - Vector embeddings and natural language entity search
 - [ ] **Phase 8: Web UI** - Catalog browser, entity detail pages, and global search interface
@@ -102,7 +102,7 @@ Plans:
 
 Plans:
 - [x] 05-01-PLAN.md -- K8s blueprint definitions (10 types), JQ mappings, test fixtures, kubernetes dependency
-- [ ] 05-02-PLAN.md -- KubernetesConnector implementation with auth, pagination, namespace filtering, and tests
+- [x] 05-02-PLAN.md -- KubernetesConnector implementation with auth, pagination, namespace filtering, and tests
 
 ### Phase 6: Knowledge Graph
 **Goal**: All catalog entities and relations are projected into a Neo4j knowledge graph enabling multi-hop dependency analysis and blast radius queries
@@ -160,7 +160,7 @@ Note: Phases 4 and 5 can execute in parallel (both depend on Phase 3, not on eac
 | 2. Entity Engine & API | 4/4 | Complete | 2026-03-30 |
 | 3. Integration Framework | 3/3 | Complete   | 2026-03-30 |
 | 4. Git Connectors | 2/3 | In Progress|  |
-| 5. Kubernetes Connector | 1/2 | In Progress|  |
+| 5. Kubernetes Connector | 2/2 | Complete   | 2026-03-31 |
 | 6. Knowledge Graph | 0/2 | Not started | - |
 | 7. Semantic Search | 0/1 | Not started | - |
 | 8. Web UI | 0/2 | Not started | - |
