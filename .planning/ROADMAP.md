@@ -17,7 +17,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Integration Framework** - Connector plugin architecture, JQ mapping engine, full sync, and incremental polling (completed 2026-03-30)
 - [ ] **Phase 4: Git Connectors** - GitLab and GitHub connectors syncing repos, teams, languages, and CI status
 - [x] **Phase 5: Kubernetes Connector** - Kubernetes connector syncing namespaces, deployments, pods, services, and health (completed 2026-03-31)
-- [x] **Phase 6: Knowledge Graph** - Neo4j graph construction, dual-store sync, multi-hop traversal, and blast radius analysis (completed 2026-03-31)
+- [x] **Phase 6: Knowledge Graph** - Neo4j graph construction, dual-store sync, multi-hop traversal, and blast radius analysis (completed 2026-03-31)
 - [ ] **Phase 7: Semantic Search** - Vector embeddings and natural language entity search
 - [ ] **Phase 8: Web UI** - Catalog browser, entity detail pages, and global search interface
 
@@ -127,10 +127,11 @@ Plans:
   1. System generates vector embeddings for entity metadata (name, description, properties, type)
   2. User can search for entities using natural language (e.g., "payment processing services") and get ranked results by semantic similarity
   3. Semantic search results include entities that match conceptually even when query terms do not appear literally in entity metadata
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 07-01: TBD
+- [ ] 07-01-PLAN.md -- Embedding infrastructure: EmbeddingClient singleton, EntityEmbedding model, EmbeddingService, pgvector migration, config
+- [ ] 07-02-PLAN.md -- Semantic search endpoint, entity/integration service hooks, tests
 
 ### Phase 8: Web UI
 **Goal**: Users can browse, explore, and search the entire catalog through a web interface that surfaces entity details, relations, and connections
@@ -162,5 +163,5 @@ Note: Phases 4 and 5 can execute in parallel (both depend on Phase 3, not on eac
 | 4. Git Connectors | 2/3 | In Progress|  |
 | 5. Kubernetes Connector | 2/2 | Complete   | 2026-03-31 |
 | 6. Knowledge Graph | 2/2 | Complete   | 2026-03-31 |
-| 7. Semantic Search | 0/1 | Not started | - |
+| 7. Semantic Search | 0/2 | Not started | - |
 | 8. Web UI | 0/2 | Not started | - |
