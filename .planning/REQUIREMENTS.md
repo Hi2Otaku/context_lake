@@ -1,88 +1,69 @@
-# Requirements: Context Lake — v1.1 Update Graph System
+# Requirements: Context Lake — v1.2 Redesign GraphUI
 
 **Defined:** 2026-03-31
 **Core Value:** A unified, automatically-synced catalog of all software entities and their relationships, queryable as a knowledge graph for impact analysis and dependency understanding.
 
-## v1.1 Requirements
+## v1.2 Requirements
 
-Requirements for the graph system update. Each maps to roadmap phases.
+Requirements for the blueprint-level data model graph redesign. Port.io Builder page is the direct reference.
 
-### Graph Visualization
+### Backend API
 
-- [ ] **GVIZ-01**: User can explore the full catalog graph on a standalone page with multi-hop traversal controls (depth slider, type filters, layout controls)
-- [ ] **GVIZ-02**: Graph nodes are color-coded by blueprint type with readable labels and proper sizing
-- [ ] **GVIZ-03**: User can zoom, pan, and use a minimap to navigate large graphs
-- [ ] **GVIZ-04**: Graph displays a legend mapping colors to entity types and edge styles to relation types
+- [ ] **API-01**: Dedicated `GET /api/v1/blueprints/graph` endpoint returning blueprint nodes with entity counts and relation edges in a single aggregated response (GROUP BY, no N+1)
+- [ ] **API-02**: Reverse relation filtering on backend to prevent duplicate edges in graph response
 
-### Real-time Sync
+### Graph Rendering
 
-- [ ] **SYNC-01**: Webhook endpoints receive push events from GitLab/GitHub/K8s and trigger incremental sync
-- [ ] **SYNC-02**: Incoming webhooks are verified via HMAC signature to prevent spoofing
+- [ ] **GRAPH-01**: Standalone `/data-model` page accessible from sidebar navigation
+- [ ] **GRAPH-02**: Rounded rectangle nodes displaying blueprint icon, title, and entity count badge (React Flow custom nodes)
+- [ ] **GRAPH-03**: Color-coded nodes using deterministic palette based on blueprint identifier
+- [ ] **GRAPH-04**: Labeled directed edges showing relation name with single/many cardinality indicators
+- [ ] **GRAPH-05**: Stable deterministic layout via dagre (no force-simulation jitter)
+- [ ] **GRAPH-06**: Dark/light theme support using CSS variables (not Canvas color management)
 
-### Entity Provenance
+### Interactions
 
-- [x] **PROV-01**: System tracks which integration sourced each entity property with timestamp and connector ID
-- [x] **PROV-02**: System resolves conflicts when multiple connectors write the same property using priority rules (manual > connector, newer > older) with audit trail
-- [ ] **PROV-03**: Entity detail UI shows provenance badges on properties indicating their source
+- [ ] **INT-01**: User can click a blueprint node to select it with visual highlight
+- [ ] **INT-02**: Side panel shows selected blueprint details (title, icon, description, entity count, properties, relations list)
+- [ ] **INT-03**: User can zoom, pan, and fit-to-view the graph via built-in controls
+- [ ] **INT-04**: User can click through from side panel to filtered catalog view for selected blueprint
 
-### Derived Properties
+### Polish
 
-- [ ] **DERV-01**: User can define mirror properties that pull values from related entities via blueprint relation
-- [ ] **DERV-02**: User can define calculation properties that aggregate across relations (count, avg, sum, min, max)
-- [ ] **DERV-03**: Derived properties auto-update when source entities change (not just on read)
+- [ ] **POL-01**: Minimap for orientation in larger blueprint graphs
+- [ ] **POL-02**: Color legend auto-generated from blueprint palette
 
-### Schema Validation
+## Carried Forward (from v1.1 — not in this milestone)
 
-- [ ] **SCHM-01**: System validates blueprint changes against existing entities before applying (dry-run mode)
-- [ ] **SCHM-02**: User can preview the impact of schema changes showing affected entity count and data changes needed
-- [ ] **SCHM-03**: Validator cache is invalidated and rebuilt when blueprint schema changes
-
-## v2 Requirements
-
-Deferred to future release.
-
-- **INTG-09**: Webhook real-time sync SSE status endpoint (deferred from v1.1 — SYNC covers webhook ingestion only)
-- **GRPH-07**: Temporal graph queries (historical graph state for post-incident analysis)
+- SYNC-01/02: Webhook real-time sync
+- PROV-03: Provenance badges in UI
+- DERV-01/02/03: Derived properties
+- SCHM-01/02/03: Schema validation UI improvements
+- GVIZ-01: Entity-level full graph explorer (separate from blueprint-level graph)
 
 ## Out of Scope
 
 | Feature | Reason |
 |---------|--------|
-| Login page / auth UI | Dev token sufficient for v1.1, revisit for v2 |
-| MCP interface for AI agents | Build graph foundation first |
-| Scorecard & Policy Engine | Get catalog data right before measuring compliance |
-| Self-service Actions | Read-path first |
-| Full RBAC | Basic JWT sufficient for single-org |
-| SSO/SAML | Enterprise feature |
-| Cloud provider connectors | Massive scope per provider |
+| Visual blueprint editor (create/edit from graph) | Massive scope, read-only graph for v1.2 |
+| Drag-to-create-relation edges | Complex state + validation, defer to future |
+| Entity-instance nodes on blueprint graph | Port.io keeps these separate |
+| Node position persistence | Defer unless user feedback demands it |
+| Export graph as image | Not core functionality |
+| Replacing entity force graph | Different purpose, keep both |
 
 ## Traceability
 
-Which phases cover which requirements. Updated during roadmap creation.
+Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| GVIZ-01 | Phase 13 | Pending |
-| GVIZ-02 | Phase 13 | Pending |
-| GVIZ-03 | Phase 13 | Pending |
-| GVIZ-04 | Phase 13 | Pending |
-| SYNC-01 | Phase 12 | Pending |
-| SYNC-02 | Phase 12 | Pending |
-| PROV-01 | Phase 9 | Complete |
-| PROV-02 | Phase 9 | Complete |
-| PROV-03 | Phase 9 | Pending |
-| DERV-01 | Phase 11 | Pending |
-| DERV-02 | Phase 11 | Pending |
-| DERV-03 | Phase 11 | Pending |
-| SCHM-01 | Phase 10 | Pending |
-| SCHM-02 | Phase 10 | Pending |
-| SCHM-03 | Phase 10 | Pending |
+| (populated by roadmapper) | | |
 
 **Coverage:**
-- v1.1 requirements: 15 total
-- Mapped to phases: 15
-- Unmapped: 0
+- v1.2 requirements: 14 total
+- Mapped to phases: 0 (pending roadmap)
+- Unmapped: 14
 
 ---
 *Requirements defined: 2026-03-31*
-*Last updated: 2026-03-31 — traceability updated with phase mappings*
