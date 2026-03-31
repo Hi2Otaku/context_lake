@@ -31,7 +31,7 @@
 
 ### v1.2 Redesign GraphUI
 
-- [ ] **Phase 11: Backend Aggregation Endpoint** - Single API endpoint returning blueprint graph data with entity counts and deduplicated relation edges
+- [x] **Phase 11: Backend Aggregation Endpoint** - Single API endpoint returning blueprint graph data with entity counts and deduplicated relation edges (completed 2026-03-31)
 - [ ] **Phase 12: Frontend Foundation** - TypeScript types, data-fetching hook, navigable page shell at /data-model with sidebar entry
 - [ ] **Phase 13: Core Graph Rendering** - Blueprint nodes, color-coded palette, dagre layout, labeled edges, and theme support via React Flow
 - [ ] **Phase 14: Interactions and Side Panel** - Click-to-select, blueprint detail panel, zoom/pan controls, and catalog click-through
@@ -50,7 +50,7 @@
   4. Response matches a documented Pydantic schema (`DataModelNode`, `DataModelEdge`, `DataModelGraphResponse`)
 **Plans**: 1 plan
 Plans:
-- [ ] 11-01-PLAN.md -- Aggregation endpoint with schemas, batch entity counts, and reverse relation filtering
+- [x] 11-01-PLAN.md -- Aggregation endpoint with schemas, batch entity counts, and reverse relation filtering
 
 ### Phase 12: Frontend Foundation
 **Goal**: Developers can navigate to /data-model and see a loading/empty state; TypeScript types and data hook are ready for graph components
@@ -119,7 +119,7 @@ Plans:
 | 7. Semantic Search | v1.0 | 2/2 | Complete | 2026-03-31 |
 | 8. Web UI | v1.0 | 2/2 | Complete | 2026-03-31 |
 | 10. Schema Validation Pipeline | v1.1 | 2/2 | Complete | 2026-03-31 |
-| 11. Backend Aggregation Endpoint | v1.2 | 0/1 | Planned | - |
+| 11. Backend Aggregation Endpoint | v1.2 | 1/1 | Complete   | 2026-03-31 |
 | 12. Frontend Foundation | v1.2 | 0/0 | Not started | - |
 | 13. Core Graph Rendering | v1.2 | 0/0 | Not started | - |
 | 14. Interactions and Side Panel | v1.2 | 0/0 | Not started | - |

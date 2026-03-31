@@ -9,8 +9,8 @@ Requirements for the blueprint-level data model graph redesign. Port.io Builder 
 
 ### Backend API
 
-- [ ] **API-01**: Dedicated `GET /api/v1/blueprints/graph` endpoint returning blueprint nodes with entity counts and relation edges in a single aggregated response (GROUP BY, no N+1)
-- [ ] **API-02**: Reverse relation filtering on backend to prevent duplicate edges in graph response
+- [x] **API-01**: Dedicated `GET /api/v1/blueprints/graph` endpoint returning blueprint nodes with entity counts and relation edges in a single aggregated response (GROUP BY, no N+1)
+- [x] **API-02**: Reverse relation filtering on backend to prevent duplicate edges in graph response
 
 ### Graph Rendering
 
@@ -56,8 +56,8 @@ Requirements for the blueprint-level data model graph redesign. Port.io Builder 
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| API-01 | Phase 11 | Pending |
-| API-02 | Phase 11 | Pending |
+| API-01 | Phase 11 | Complete |
+| API-02 | Phase 11 | Complete |
 | GRAPH-01 | Phase 12 | Pending |
 | GRAPH-02 | Phase 13 | Pending |
 | GRAPH-03 | Phase 13 | Pending |
