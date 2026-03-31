@@ -142,12 +142,12 @@ Plans:
   2. User can click into an entity detail page showing all properties, relations, and related entities with clickable navigation to related items
   3. User can search across all entities using a global search bar with structured filters (by type, owner, property values)
   4. The UI works in a standard web browser without additional client-side installation
-**Plans**: TBD
+**Plans**: 2 plans
 **UI hint**: yes
 
 Plans:
-- [ ] 08-01: TBD
-- [ ] 08-02: TBD
+- [ ] 08-01-PLAN.md -- Next.js scaffold, API layer (types/client/hooks), app shell (sidebar/topbar/theme), catalog browser (table/card/filter/pagination)
+- [ ] 08-02-PLAN.md -- Entity detail page (properties/relations/graph tabs), global search (Cmd+K with semantic/structured modes)
 
 ## Progress
 
