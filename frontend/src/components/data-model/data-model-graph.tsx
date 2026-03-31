@@ -67,7 +67,7 @@ export function DataModelGraph({ data }: DataModelGraphProps) {
 
     // Transform API edges to React Flow edges with labels and styling
     const rfEdges: Edge[] = data.edges.map((e) => ({
-      id: e.relation_id,
+      id: `${e.source}-${e.relation_id}-${e.target}`,
       source: e.source,
       target: e.target,
       type: "smoothstep",
