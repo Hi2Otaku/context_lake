@@ -1,195 +1,192 @@
 # Project Research Summary
 
-**Project:** Context Lake -- Internal Developer Portal
-**Domain:** Internal Developer Portal / Software Catalog with Knowledge Graph
-**Researched:** 2026-03-30
-**Confidence:** MEDIUM-HIGH
+**Project:** Context Lake -- Blueprint Data Model Graph UI (v1.2 milestone)
+**Domain:** Graph visualization layer for Internal Developer Portal software catalog
+**Researched:** 2026-03-31
+**Confidence:** HIGH
 
 ## Executive Summary
 
-Context Lake is an Internal Developer Portal (IDP) in the lineage of Port.io and Backstage, but differentiated by a first-class knowledge graph built on Neo4j. The IDP market is mature enough that clear table-stakes expectations exist: dynamic schema definition (blueprints), entity CRUD with validation, integration-driven data population, and a browsable catalog UI. The recommended approach follows a dual-store architecture -- PostgreSQL (JSONB) as the ACID source of truth for all entity data, Neo4j as a derived read-optimized graph projection for multi-hop traversals and impact analysis. FastAPI provides the async API layer, Celery handles background sync jobs, and a React/Next.js frontend delivers the catalog browser and graph visualization.
+Context Lake is an Internal Developer Portal (IDP) modeled after Port.io, already shipping a v1.0 entity-level catalog and graph. The v1.2 milestone adds a blueprint-level data model graph -- a fundamentally different visualization from the entity-level force graph in v1.0. Where the entity graph shows specific running instances (pods, services, deployments) connected by force physics, the data model graph shows the schema layer: which blueprint types exist, how they relate structurally, and how many entities populate each type. This is a diagram, not a simulation. Port.io's Builder page is the direct reference product, and research shows a clear implementation path using `@xyflow/react` (React Flow v12) + `@dagrejs/dagre` as the rendering stack.
 
-The most critical insight from research is that data freshness drives adoption, not UI polish. Backstage deployments consistently fail when organizations ship a catalog UI before building reliable automated sync. The recommended build order therefore front-loads the data model and integration framework, with the knowledge graph layer following once entities and relations flow reliably. The UI comes last as a consumer of stable APIs. Port.io's Ocean framework provides a proven reference architecture for the connector plugin system with JQ-based declarative mappings.
+The recommended approach involves two new npm packages, one new backend endpoint (`GET /api/v1/blueprints/graph`), and a new frontend page at `/data-model`. React Flow's SVG+HTML rendering model allows blueprint nodes to be styled as standard React components with Tailwind and shadcn/ui -- no Canvas drawing code required, which is a major simplification over extending the existing `react-force-graph-2d` approach. Dagre provides deterministic hierarchical layout (no jitter, stable positions) appropriate for schema diagrams. The total bundle impact is ~60KB gzipped. The architecture is deliberately additive: the existing entity graph, all existing API routes, the database schema, and Neo4j are untouched.
 
-The top risks are: (1) stale catalog data killing adoption before the product proves its value, (2) PostgreSQL-Neo4j consistency drift undermining trust in graph queries, and (3) JSONB performance traps from misused GIN indexes. All three are preventable with patterns documented in the research -- event-driven sync with reconciliation, expression B-tree indexes on hot JSONB paths, and automated connectors as a prerequisite for catalog launch.
+The primary risks are scope creep into blueprint editing (a common request for any interactive graph), and the N+1 query problem for entity counts (fetching per-blueprint counts individually would produce 17+ HTTP requests on page load). Both are solved by explicit design constraints: the graph is read-only, and a single server-side aggregation endpoint batch-computes all entity counts via a GROUP BY query. Broader IDP risks from the v1.0 research remain relevant context: stale catalog data killing adoption, PostgreSQL-Neo4j consistency drift, and JSONB index performance traps -- but these are addressed in the underlying infrastructure, not this visualization milestone.
 
 ## Key Findings
 
 ### Recommended Stack
 
-The stack is split between a Python async backend (FastAPI + SQLAlchemy + asyncpg + Neo4j driver) and a TypeScript frontend (Next.js + React + TanStack). Python was chosen because the connector ecosystem (httpx, kubernetes client) and data transformation tooling (jq bindings) are strongest in Python, and FastAPI's async-native design maps well to I/O-heavy integration work. See [STACK.md](./STACK.md) for full version pins.
+The v1.2 milestone requires exactly two new npm dependencies. React Flow (`@xyflow/react`) replaces `react-force-graph-2d` for the blueprint graph only -- the entity graph keeps its library. The decision is driven by rendering model: `react-force-graph-2d` uses Canvas which requires hand-drawing every pixel of a rounded rectangle with icon, title, and count badge. React Flow uses SVG+HTML so custom nodes are ordinary React components styled with Tailwind and shadcn/ui primitives.
+
+Layout uses `@dagrejs/dagre` (the actively maintained v3.0.0 fork, published one week before research) rather than ELK. For 5-30 node blueprint graphs, dagre is 24x lighter than ELK (~15KB vs ~1.45MB gzipped), simpler to configure (10 lines vs 50+), and produces clean hierarchical layouts appropriate for directed blueprint relation structures.
 
 **Core technologies:**
-- **FastAPI 0.128.x**: Async REST API with automatic OpenAPI docs and Pydantic validation -- maps directly to Blueprint schema enforcement
-- **PostgreSQL 16+ (JSONB)**: Dynamic entity storage without DDL migrations per blueprint; GIN indexes for flexible querying
-- **Neo4j Community 2025.x**: Purpose-built graph traversal for multi-hop dependencies and blast radius -- PostgreSQL recursive CTEs fall apart beyond 3 hops
-- **Celery 5.4.x + Redis 7.x**: Background sync scheduling, retry logic, and dead-letter handling for integration connectors; Redis doubles as cache and pub/sub bus
-- **Next.js 15.x + React 19**: SSR for catalog pages, shadcn/ui components, react-force-graph for dependency visualization
-- **jq 1.11.x (Python bindings)**: JQ expression evaluation for declarative data mapping in connectors; compile-then-execute pattern for performance
+- `@xyflow/react ^12.10.2`: Graph canvas with custom node/edge rendering -- SVG+HTML, React 19 + Next.js 15 compatible, 25K GitHub stars; published 3 days before research
+- `@dagrejs/dagre ^3.0.0`: Stable hierarchical layout -- deterministic x/y positions, ~15KB gzipped, same API as legacy dagre 0.8.x, under active maintenance
+- React Flow UI (via shadcn CLI): `BaseNode` component providing `rounded-md border bg-card` styling -- installed as copy-paste into project, no runtime dependency version lock
 
-**Key stack decisions:**
-- Use raw Cypher via the official Neo4j driver, NOT neomodel (dynamic schemas are incompatible with static OGM class mapping)
-- Use asyncpg over psycopg3 (5x faster for simple JSONB CRUD patterns)
-- Use `uv` as the Python package manager for speed and lockfile support
+**What already exists and is reused (no new installs):**
+- `react-force-graph-2d ^1.29.1` -- kept for entity graph tab, completely separate concern
+- `lucide-react ^1.7.0` -- blueprint node icons already available
+- `next-themes ^0.4.6` -- dark/light theme support already wired into providers
+- `@tanstack/react-query ^5.95.2` -- global QueryClient config already in place
+- `shadcn/ui` components (Sheet, Card, Badge) -- side panel components already installed
 
 ### Expected Features
 
-See [FEATURES.md](./FEATURES.md) for the complete feature landscape with complexity ratings.
+The research maps Port.io's builder page feature set against existing API fields and identifies one backend gap: per-blueprint entity counts. All other required data (blueprint titles, icons, relation titles, cardinality, direction) already exists in the `GET /api/v1/blueprints` response.
 
 **Must have (table stakes):**
-- Dynamic Blueprint CRUD with rich property types (string, number, URL, enum, references, etc.)
-- Relations between blueprints (single/many, required/optional, reverse auto-generation)
-- Entity CRUD with JSONB storage and schema validation against blueprints
-- Ownership tracking (who owns this entity -- the #1 question catalogs answer)
-- Plugin-based connector architecture with JQ data mapping
-- Git provider connectors (GitLab, GitHub) and Kubernetes connector
-- Full sync (initial + periodic) and webhook/event-driven incremental sync
-- REST API for all operations with OpenAPI spec
-- Catalog browser (table view), entity detail page, and basic search/filtering
-- JWT-based authentication
+- Rounded rectangle nodes with blueprint icon + title + entity count badge -- Port.io reference; circles cannot contain structured content
+- Labeled directed edges with cardinality indicators (single vs many) -- relation names exist in blueprint `relations` dict; without labels the graph is meaningless
+- Deterministic stable layout -- force-directed physics is wrong for schema diagrams; dagre provides stable positions
+- Standalone `/data-model` page -- data model is a top-level catalog overview, not a tab inside an entity detail page
+- Dark/light theme support -- existing `next-themes` already covers this with zero extra work
+- Color-coded nodes from a deterministic palette -- needed to distinguish 17+ blueprint types visually
 
-**Should have (differentiators -- the knowledge graph is THE differentiator):**
-- Graph construction from entities + relations (auto-built Neo4j mirror)
-- Multi-hop dependency traversal and blast radius / impact analysis
-- Graph query API endpoint exposing traversal capabilities
-- Graph visualization (force-directed, filterable by depth/type)
-- Mirror properties (pull data from related entities without duplication)
-- Entity provenance tracking (which connector sourced which property)
-- JQ mapping playground/tester for integration authoring
-- Incremental/delta sync for performance at scale
+**Should have (differentiators):**
+- Click-to-select with side panel showing blueprint details, properties, and relations list
+- Fit-to-view button and zoom/pan controls (React Flow built-ins, trivial to add)
+- Click-through from selected node to filtered catalog view for that blueprint type
+- Minimap for graphs with 20+ blueprints (React Flow built-in `<MiniMap>`)
 
-**Defer (v2+):**
-- Scorecards/maturity engine -- needs trusted data first
-- Self-service actions (scaffolding, provisioning) -- Layer 5 concern
-- Full RBAC with entity-level permissions -- overkill for single-org
-- Temporal graph queries -- very high complexity
-- Semantic search with vector embeddings -- enhancer, not core
-- Dashboard/widget system -- after core UX is solid
-- Cloud provider connectors (AWS/GCP/Azure) -- massive scope expansion
+**Defer to v2+:**
+- Node position persistence (localStorage or backend) -- adds complexity, not blocking launch
+- Export graph as image (PNG/SVG) -- requires html-to-image, not core functionality
+- Relation type filtering -- useful for dense graphs, not needed for MVP
+- Visual blueprint editor (creation/editing from graph) -- massive scope increase, explicitly out of this milestone
+
+**Explicit anti-features (do not build):**
+- Drag-to-create-relation edges between nodes -- requires complex state, validation, API calls, undo/redo
+- Entity-instance nodes mixed with blueprint-type nodes on the same canvas -- confusing hybrid, Port.io keeps these separate
+- Replacing or refactoring the existing entity force graph -- different purpose, keep both
 
 ### Architecture Approach
 
-The architecture follows a layered design with six engines (Blueprint, Entity, Graph, Integration, Search, REST API) and a clear data flow: all writes go through PostgreSQL first, domain events propagate changes to Neo4j and search indexes asynchronously. The in-process event bus avoids infrastructure complexity at the expected sub-100K entity scale. The connector framework follows Port Ocean's pattern: base class handles auth, scheduling, retry, and upsert; concrete connectors only implement data extraction; JQ mappings in YAML handle transformation declaratively. See [ARCHITECTURE.md](./ARCHITECTURE.md) for component diagrams and data flow details.
+The architecture is strictly additive. A single new backend endpoint aggregates blueprint metadata, relation definitions, and entity counts into a graph-ready response. The frontend adds a new page route, a new component directory, and a new data-fetching hook. The only modifications to existing files are: one new route added to `blueprints/router.py` and one new nav entry in `app-sidebar.tsx`. PostgreSQL is the exclusive data source; Neo4j is not involved because blueprint schema data lives entirely in the `blueprints` table.
 
 **Major components:**
-1. **Blueprint Engine** -- Define and validate entity schemas at runtime; manage schema migration and cache invalidation
-2. **Entity Engine** -- CRUD with JSONB storage, validate against blueprints, emit change events to downstream consumers
-3. **Graph Engine** -- Maintain Neo4j as a derived mirror; execute multi-hop traversals, blast radius queries, impact analysis
-4. **Integration Engine** -- Plugin-based connectors with JQ mapping, sync scheduling, state tracking, webhook handling
-5. **Search Engine** -- Full-text search over entities (PostgreSQL FTS initially, vector store future)
-6. **REST API** -- Stateless HTTP interface with auth, validation, pagination; consumed by Web UI
-7. **Web UI** -- Catalog browser, entity detail, graph visualization, blueprint editor; consumes REST API exclusively
+1. `GET /api/v1/blueprints/graph` (backend, new) -- aggregates all blueprints + LEFT JOIN entity counts + filters forward relations into `{ nodes, edges }` in a single SQL query; prevents N+1 fetches
+2. `DataModelPage` at `/data-model` (frontend, new) -- page shell owning `selectedBlueprintId` state, orchestrating graph + side panel + controls; uses page-level state not global state
+3. `DataModelGraph` (frontend, new) -- React Flow canvas with custom `BlueprintNode` components (HTML+Tailwind, not Canvas) and labeled edges with cardinality markers
+4. `DataModelSidePanel` (frontend, new) -- blueprint detail panel driven by selection state; no extra API call needed since graph response contains all needed data
+5. `useDataModelGraph` hook (frontend, new) -- react-query wrapper inheriting global 30-second staleTime; blueprint definitions change infrequently
+
+**Key architectural decisions:**
+- Server-side aggregation endpoint prevents N+1 entity count fetches (single GROUP BY query)
+- Reverse relations (auto-generated `_reverse_of` entries) filtered on the backend to prevent duplicate edges
+- Page-level lifted state (no context, no global store) -- consistent with existing codebase pattern
+- Deterministic color assignment via identifier hash -- stable colors without backend storage or schema change
+- Side panel as conditional div (not shadcn Sheet) -- Sheet portal would intercept graph canvas click events
 
 ### Critical Pitfalls
 
-See [PITFALLS.md](./PITFALLS.md) for the full list of 15 pitfalls with detection signs and prevention strategies.
+For this specific milestone, the most actionable pitfalls from research are:
 
-1. **Stale Catalog Syndrome** -- The #1 adoption killer. Build automated sync connectors BEFORE the catalog UI. Show data freshness indicators on every entity. Never require manual entity registration for auto-discoverable resources.
-2. **PostgreSQL-Neo4j Consistency Drift** -- Always write to PostgreSQL first, sync to Neo4j via events. Build a reconciliation job that compares entity counts across stores. Implement a `rebuild_graph()` command from day one.
-3. **JSONB GIN Index Performance Trap** -- Default GIN indexes do NOT accelerate `->>` operator queries. Use expression B-tree indexes on frequently queried keys. Use `jsonb_path_ops` operator class for containment queries. Extract high-cardinality filter columns out of JSONB.
-4. **Knowledge Graph Supernode Bottleneck** -- Model with intermediate nodes (Service -> Namespace -> Cluster, not Service -> Cluster). Set relationship degree thresholds (500+). Use typed relationships for traversal filtering.
-5. **JQ Mapping Complexity Creep** -- Limit expressions to single lines. Build a sandbox/testing UI. Wrap JQ execution with context-aware error handling that annotates mapping name and source field path.
+1. **N+1 entity count queries** (Anti-Pattern documented in ARCHITECTURE.md) -- Fetching per-blueprint entity counts individually on the frontend generates 18+ HTTP requests on page load. Prevention: dedicated aggregation endpoint with a single GROUP BY query returning all counts at once.
+
+2. **Wrong graph library for the use case** -- Force-directed layout (`react-force-graph-2d`) causes jitter and cannot render structured HTML inside nodes without Canvas drawing code. Prevention: React Flow for diagram-type graphs with stable layout; keep `react-force-graph-2d` for entity traversal graphs.
+
+3. **Catalog UI information overload** (Pitfall 10 in PITFALLS.md) -- Showing every blueprint property in the side panel creates noise. Prevention: progressive disclosure -- summary view (title, icon, count, description) by default; link to full blueprint detail for advanced properties.
+
+4. **Scope creep into blueprint editing** -- Interactive graph UIs invite feature requests for drag-to-create edges and inline property editing. Prevention: explicitly read-only graph; no drag-to-create-edge; all blueprint CRUD stays in existing API/UI.
+
+5. **Using Neo4j for blueprint schema data** (Anti-Pattern 3 in ARCHITECTURE.md) -- Blueprint schema is metadata about types, not entity instance data. It lives entirely in the PostgreSQL `blueprints` table. Prevention: query PostgreSQL directly for the graph endpoint; do not route this through Neo4j.
+
+**Broader IDP pitfalls that remain relevant context (from original v1.0 research):**
+- Stale catalog data (Pitfall 1) -- automated connectors before UI, data freshness indicators
+- PostgreSQL-Neo4j consistency drift (Pitfall 2) -- event-driven sync, reconciliation job
+- JSONB GIN index performance trap (Pitfall 4) -- expression B-tree indexes on hot paths
 
 ## Implications for Roadmap
 
-Based on combined research, the build order is dictated by strict data dependencies: blueprints must exist before entities, entities before graph, connectors before UI. Six phases are recommended.
+This research covers the v1.2 milestone specifically. The build order from ARCHITECTURE.md is dependency-aware and maps cleanly to five sequential phases.
 
-### Phase 1: Foundation -- Blueprint and Entity Engine
-**Rationale:** Every other component references blueprints. Entities require blueprints for validation. This is the irreducible foundation.
-**Delivers:** Blueprint CRUD with rich property types, relation definitions, Entity CRUD with JSONB storage and schema validation, basic REST API endpoints for both, JWT authentication, PostgreSQL schema with proper indexing strategy.
-**Features addressed:** Dynamic Blueprint CRUD, rich property types, relations, Entity CRUD, ownership tracking, authentication.
-**Pitfalls to avoid:** JSONB validation gaps (Pitfall 3) -- implement validation at both app and DB levels. JSONB index performance (Pitfall 4) -- design expression indexes from the start. Blueprint evolution (Pitfall 7) -- build migration awareness into the schema design.
+### Phase 1: Backend Aggregation Endpoint
+**Rationale:** Establishes the data contract before any frontend work begins. All UI components depend on the response shape. The endpoint is independently testable via curl/httpie without a browser. Building it first surfaces any edge cases in the blueprint relations data model (e.g., reverse relation filtering) while they are cheap to fix.
+**Delivers:** `GET /api/v1/blueprints/graph` returning `{ nodes: DataModelNode[], edges: DataModelEdge[] }` with entity counts batch-computed via GROUP BY; Pydantic response models (`DataModelNode`, `DataModelEdge`, `DataModelGraphResponse`).
+**Features addressed:** Entity count badge (the only feature requiring new backend work), relation edge metadata (title, many, required fields).
+**Avoids:** N+1 entity count query anti-pattern; reverse relation duplication in edges.
 
-### Phase 2: Integration Framework and First Connector
-**Rationale:** Data freshness is the #1 adoption factor. The connector framework must be proven with real data before building the graph layer or UI. One working connector validates the entire plugin architecture.
-**Delivers:** Connector base class with auth/retry/scheduling, JQ mapping engine, GitLab connector (real infrastructure per project context), full sync + incremental polling, sync state tracking, error handling with explicit outcome states.
-**Features addressed:** Plugin-based connector architecture, data mapping (JQ), full sync, GitLab connector.
-**Pitfalls to avoid:** Stale catalog syndrome (Pitfall 1) -- automated sync is the priority. Error handling swallowing failures (Pitfall 8) -- define FULL_SUCCESS/PARTIAL_SUCCESS/FAILURE in the base class. JQ complexity (Pitfall 5) -- build error wrapping into the mapping engine. Rate limits (Pitfall 15) -- adaptive throttling in the base connector.
+### Phase 2: Frontend Foundation (Types, Hook, Page Shell)
+**Rationale:** TypeScript types and the data-fetching hook must exist before any graph component can render -- TypeScript compilation fails without them. The page shell at `/data-model` with the sidebar nav link can be verified as navigable with a loading state before graph rendering is built, giving an early integration checkpoint.
+**Delivers:** TypeScript interfaces (`DataModelNode`, `DataModelEdge`, `DataModelGraphResponse`), `useDataModelGraph()` react-query hook, navigable `/data-model` page with loading/error/empty states, sidebar nav entry.
+**Uses:** Install `@xyflow/react` and `@dagrejs/dagre`; add React Flow UI base-node component via shadcn CLI.
 
-### Phase 3: Knowledge Graph Layer
-**Rationale:** The graph is the primary differentiator. With entities and relations flowing from Phase 1-2, the graph can now be built as a derived projection. This must work before the UI because graph queries inform UI design.
-**Delivers:** Domain event bus (in-process async), Neo4j sync from entity change events, graph model with intermediate nodes and typed relationships, multi-hop dependency traversal, blast radius / impact analysis, graph query API endpoints, reconciliation job for drift detection, `rebuild_graph()` command.
-**Features addressed:** Graph construction, multi-hop queries, blast radius analysis, graph query API.
-**Pitfalls to avoid:** Dual-store consistency drift (Pitfall 2) -- event-driven sync with reconciliation from day one. Supernode bottleneck (Pitfall 6) -- design intermediate nodes upfront. Relationships as second-class (Pitfall 9) -- properties on all relationships.
+### Phase 3: Core Graph Rendering
+**Rationale:** The graph canvas is the central feature; all subsequent work (side panel, controls, polish) depends on visible, clickable nodes. Dagre layout and edge rendering are included here because they are structurally entangled with the node rendering.
+**Delivers:** `DataModelGraph` component with custom `BlueprintNode` (rounded rect, icon, title, entity count badge), color-coded nodes from deterministic hash palette, dagre hierarchical layout (stable positions, no jitter), labeled directed edges with single/many cardinality indicators, dark/light theme support via CSS variables.
+**Implements:** React Flow + Dagre integration pattern; Blueprint color system; edge label markers.
+**Avoids:** Force layout jitter (dagre computes stable positions, React Flow renders them statically).
 
-### Phase 4: Additional Connectors and Provenance
-**Rationale:** With the connector framework proven by GitLab, add GitHub and Kubernetes. Multi-source scenarios require provenance tracking to resolve conflicts.
-**Delivers:** GitHub connector, Kubernetes connector, webhook/event-driven sync, entity provenance tracking (property-level source attribution), conflict resolution with priority rules, incremental/delta sync.
-**Features addressed:** GitHub connector, K8s connector, webhook sync, entity provenance, incremental sync.
-**Pitfalls to avoid:** Webhook ordering/dedup (Pitfall 11) -- idempotent processing with event IDs. Provenance conflicts (Pitfall 12) -- property-level provenance with priority rules designed into storage.
+### Phase 4: Interactions and Side Panel
+**Rationale:** Click-to-select and the detail side panel complete the table-stakes interaction model. These depend on a working graph (Phase 3). Zoom controls and click-through to the catalog are included here because they complete the user journey without adding structural complexity.
+**Delivers:** Click-to-select with visual highlight, `DataModelSidePanel` (blueprint title/icon/description/entity count/relations list), close/dismiss, fit-to-view and zoom controls, click-through from side panel to filtered catalog view for the selected blueprint type.
+**Avoids:** Sheet portal overlapping graph canvas (use conditional div with CSS transition); extra API calls on node click (graph response data is sufficient for the panel).
 
-### Phase 5: Web UI and Search
-**Rationale:** The UI is purely a consumer of stable APIs. Building it after the API, data, and graph layers ensures the UI reflects real capabilities rather than driving premature API design. Search enhances the browse experience.
-**Delivers:** Catalog browser (table/card views with column customization), entity detail pages with relations and provenance, graph visualization (force-directed, 2-hop default, expand-on-click), search and filtering (PostgreSQL FTS), blueprint editor UI.
-**Features addressed:** Catalog browser, entity detail, graph visualization, search/filtering.
-**Pitfalls to avoid:** Information overload (Pitfall 10) -- progressive disclosure, blueprint-defined primary fields, limited graph render depth.
-
-### Phase 6: Polish and Advanced Features
-**Rationale:** With core functionality working end-to-end, add features that improve DX and extend the data model.
-**Delivers:** JQ mapping playground/tester, mirror properties, aggregation/calculation properties, sync health dashboard, data freshness indicators, semantic search (if warranted).
-**Features addressed:** Mapping playground, mirror properties, aggregation properties.
-**Pitfalls to avoid:** Overengineering derived properties (Pitfall 14) -- compute async and cache, limit to one-hop relations.
+### Phase 5: Polish and Differentiators
+**Rationale:** Additive enhancements once core graph and interactions are verified working end-to-end. None block launch.
+**Delivers:** Minimap (`<MiniMap>` from React Flow, trivial to add), full-bleed layout fix (negative margin to counteract `p-6` from `layout.tsx`), animated edge hover effects, color legend/key auto-generated from palette.
 
 ### Phase Ordering Rationale
 
-- **Blueprints before everything** because the type system is the foundation every other component validates against.
-- **Connectors before graph** because graph queries are meaningless without real data, and connector development surfaces schema design issues early.
-- **Graph before UI** because the graph query capabilities should inform UI design (what to visualize, what queries to expose).
-- **UI last** because it is the thinnest layer -- it consumes APIs that must be stable. Building UI early creates pressure to ship before data quality is proven.
-- **Provenance in Phase 4** (not Phase 2) because it only matters with multiple connectors writing to the same entities.
+- Backend endpoint first because the data contract (response shape) is shared by all frontend components; building frontend first means types become assumptions that may not match reality.
+- Types and hook before rendering because TypeScript fails to compile without them; isolating this in its own phase makes failures easy to diagnose.
+- Core graph before interactions because the side panel and controls are meaningless without visible, clickable nodes.
+- Polish last because it is purely additive -- each earlier phase is independently shippable and demonstrable.
 
 ### Research Flags
 
-Phases likely needing deeper research during planning:
-- **Phase 3 (Knowledge Graph):** Neo4j graph modeling for IDP entities is non-trivial. Supernode prevention, relationship property design, and Cypher query optimization for blast radius need phase-level research. The dual-store sync pattern has multiple valid approaches.
-- **Phase 4 (Additional Connectors):** Kubernetes connector needs API research (watch vs. poll, RBAC requirements, resource type mapping). Webhook integration patterns vary significantly between GitHub and GitLab.
-- **Phase 6 (Advanced Features):** Semantic search / vector embeddings need research into pgvector vs. dedicated vector store, embedding model selection, and indexing strategy.
+No phases require `/gsd:research-phase` -- this milestone's research is comprehensive and implementation-ready, verified against the actual codebase.
 
-Phases with standard, well-documented patterns (skip deep research):
-- **Phase 1 (Foundation):** FastAPI + SQLAlchemy + JSONB is extremely well-documented. Blueprint/entity CRUD is standard REST.
-- **Phase 2 (First Connector):** Port Ocean's open-source framework provides a direct reference implementation for the connector architecture and JQ mapping.
-- **Phase 5 (Web UI):** Next.js + React + TanStack is a standard frontend stack with abundant documentation. Graph viz with react-force-graph has working examples.
+Phases with standard patterns (deep research not needed):
+- **Phase 1 (Backend endpoint):** Standard FastAPI route + SQLAlchemy GROUP BY query; existing router file has the same pattern.
+- **Phase 2 (Types/Hook/Shell):** Standard react-query hook + Next.js page; existing hooks in the codebase are direct templates.
+- **Phase 3 (Graph rendering):** React Flow + Dagre integration pattern is fully documented in ARCHITECTURE.md with working code samples verified against React Flow docs.
+- **Phase 4 (Interactions):** Standard React state lifting + conditional rendering; no novel patterns required.
+- **Phase 5 (Polish):** React Flow built-in components (MiniMap, Controls) require minimal configuration.
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | All technologies verified against current releases (PyPI/NPM). Version pins are current as of March 2026. FastAPI + SQLAlchemy + Neo4j is a well-proven combination. |
-| Features | HIGH | Feature landscape derived from 6+ commercial IDP products (Port.io, Backstage, OpsLevel, Cortex, Datadog, Harness). Table stakes are clear and consistent across products. |
-| Architecture | MEDIUM-HIGH | Dual-store pattern (PG source of truth + Neo4j projection) is well-documented. In-process event bus is pragmatic for initial scale but may need upgrade path. Connector architecture directly modeled on Port Ocean (open source). |
-| Pitfalls | HIGH | Pitfalls sourced from production failure reports, PostgreSQL performance literature, Neo4j modeling guides, and IDP adoption case studies. JSONB indexing pitfalls are especially well-documented. |
+| Stack | HIGH | Both packages verified on npm (published within days of research); React 19 + Next.js 15 compatibility confirmed by React Flow UI announcement; dagre v3.0.0 API verified as identical to legacy 0.8.x |
+| Features | HIGH | Directly mapped against Port.io Builder page docs and Backstage catalog graph plugin; all existing API response fields verified against live codebase; single missing endpoint (entity count) clearly identified |
+| Architecture | HIGH | All integration points verified against actual `frontend/src/` and `backend/src/context_lake/` files; existing patterns (react-query config, sidebar nav, proxy rewrite) confirmed working and reusable |
+| Pitfalls | HIGH | Milestone-specific pitfalls verified against codebase; broader IDP pitfalls sourced from Port.io industry reports, Neo4j official modeling guides, and PostgreSQL JSONB performance literature |
 
-**Overall confidence:** MEDIUM-HIGH
+**Overall confidence:** HIGH
 
 ### Gaps to Address
 
-- **jq Python bindings on Windows:** The `jq` package (1.11.x) claims Windows AMD64 wheels but this needs validation in the actual CI/build environment. Fallback to `jqpy` adds subprocess overhead.
-- **In-process event bus durability:** The recommended in-process async event bus has no delivery guarantees. If the process crashes between PG commit and Neo4j sync, events are lost. The `rebuild_graph()` command and periodic full-sync mitigate this, but the gap should be acknowledged in Phase 3 planning.
-- **Neo4j Community Edition limitations:** Single-node only, no clustering. Sufficient for single-org deployment but worth validating that query performance meets requirements with realistic data volumes (10K-50K entities, 100K+ relationships).
-- **Celery on Windows:** Celery does not officially support Windows. Development may require WSL or Docker-based Celery workers. This needs validation early in Phase 2.
-- **Semantic search approach:** Deferred to Phase 6, but the decision between pgvector (keep it in PostgreSQL) vs. a dedicated vector store needs research when the time comes. Embedding model selection is also open.
+- **Blueprint `color` field:** Research recommends client-side deterministic color assignment for MVP. If users need customizable blueprint colors, this requires a new optional field on the blueprint schema and an Alembic migration. Flag for a future milestone.
+- **Node position persistence:** Explicitly deferred. If early users report frustration with layout resetting on page refresh, localStorage persistence is a 30-minute addition; backend persistence requires a new API endpoint.
+- **Blueprint count growth:** Architecture assumes 5-50 blueprints. If the catalog grows beyond 100 blueprint types, dagre layout may produce an unnavigable diagram and a minimap or clustering approach would be needed. Not expected at current project scale.
+- **Supernode entity count badges:** If a blueprint type accumulates 10K+ entities, the badge display needs truncation logic (e.g., "12K entities"). Minor but worth noting before launch.
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- [Port.io Documentation](https://docs.port.io/) -- Blueprint/entity model, integration patterns, JQ mapping
-- [Port Ocean Framework](https://ocean.port.io/) -- Open-source connector architecture reference
-- [FastAPI Official Documentation](https://fastapi.tiangolo.com/) -- Security, async patterns, Pydantic integration
-- [SQLAlchemy 2.0 Documentation](https://docs.sqlalchemy.org/) -- Async session, JSONB operators
-- [Neo4j Developer Documentation](https://neo4j.com/docs/) -- Graph modeling, Cypher query optimization
-- [PostgreSQL JSONB Documentation](https://www.postgresql.org/docs/16/datatype-json.html) -- Indexing strategies, operator classes
+- [@xyflow/react on npm](https://www.npmjs.com/package/@xyflow/react) -- v12.10.2, published March 2026; React 19 + Tailwind 4 compatibility confirmed
+- [@dagrejs/dagre on npm](https://www.npmjs.com/package/@dagrejs/dagre) -- v3.0.0, published March 2026; API compatibility with legacy dagre verified
+- [React Flow layouting guide](https://reactflow.dev/learn/layouting/layouting) -- dagre vs ELK vs d3 bundle size comparison
+- [React Flow dagre example](https://reactflow.dev/examples/layout/dagre) -- integration pattern with `@dagrejs/dagre`
+- [React Flow UI components](https://reactflow.dev/ui) -- BaseNode, shadcn/ui + Tailwind 4 integration; React 19 compatibility
+- [Port.io Data Model docs](https://docs.port.io/build-your-software-catalog/customize-integrations/configure-data-model/) -- blueprint graph design reference
+- [Port.io Blueprint Entity Count API](https://docs.port.io/api-reference/get-a-blueprints-entity-count/) -- entity count endpoint pattern
+- Codebase inspection (2026-03-31) -- all file paths, hook patterns, proxy config, sidebar structure verified against `frontend/src/` and `backend/src/context_lake/`
 
 ### Secondary (MEDIUM confidence)
-- [Backstage Architecture Overview](https://backstage.io/docs/overview/architecture-overview/) -- Alternative IDP architecture reference
-- [Port vs Backstage comparisons](https://www.opslevel.com/resources/port-vs-backstage-whats-the-best-internal-developer-portal) -- Feature gap analysis
-- [2025 State of Internal Developer Portals](https://www.port.io/state-of-internal-developer-portals) -- Industry trends and adoption patterns
-- [PostgreSQL JSONB Performance Articles](https://pganalyze.com/blog/gin-index) -- GIN index behavior, expression index patterns
-- [Neo4j Supernode Modeling](https://medium.com/neo4j/graph-modeling-all-about-super-nodes-d6ad7e11015b) -- Graph modeling best practices
+- [Backstage Catalog Graph Plugin](https://roadie.io/backstage/plugins/catalog-graph/) -- feature set comparison for data model visualization
+- [Graph Visualization UX Best Practices](https://cambridge-intelligence.com/graph-visualization-ux-how-to-avoid-wrecking-your-graph-visualization/) -- progressive disclosure, information overload prevention
+- [Port.io State of Internal Developer Portals 2025](https://www.port.io/state-of-internal-developer-portals) -- adoption failure patterns, stale catalog syndrome (broader IDP context)
+- [Neo4j Graph Modeling Pitfalls](https://neo4j.com/blog/graph-data-science/data-modeling-pitfalls/) -- supernode prevention (broader IDP context)
+- [PostgreSQL JSONB GIN Index Performance](https://pganalyze.com/blog/gin-index) -- expression index patterns (broader IDP context)
 
 ### Tertiary (LOW confidence)
-- asyncpg vs psycopg3 benchmarks -- Performance claims need validation with actual query patterns
-- react-force-graph at scale -- Limited documentation on performance beyond 5K nodes; may need Cytoscape.js upgrade
+- [elkjs on npm](https://www.npmjs.com/package/elkjs) -- v0.11.1; bundle size used to reject ELK for this use case (~1.45MB gzipped)
 
 ---
-*Research completed: 2026-03-30*
+*Research completed: 2026-03-31*
 *Ready for roadmap: yes*

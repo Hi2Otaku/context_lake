@@ -1,174 +1,171 @@
-# Feature Landscape
+# Feature Landscape: Blueprint-Level Data Model Graph (v1.2)
 
-**Domain:** Internal Developer Portal / Software Catalog with Knowledge Graph
-**Researched:** 2026-03-30
-**Reference products:** Port.io, Backstage (Spotify/CNCF), OpsLevel, Cortex, Datadog IDP, Harness IDP
+**Domain:** Data model graph visualization for Internal Developer Portal
+**Researched:** 2026-03-31
+**Reference products:** Port.io Builder Page, Backstage Catalog Graph Plugin, React Flow ecosystem
+**Scope:** NEW blueprint-level graph only. Entity-level graph (react-force-graph-2d) already shipped in v1.0.
+
+## Existing State (What We Have)
+
+Before defining features, here is what already exists and what it lacks:
+
+**Backend (sufficient for v1.2):**
+- `GET /api/v1/blueprints` -- returns all blueprints with `relations`, `icon`, `title`, `identifier`
+- `GET /api/v1/blueprints/{id}` -- single blueprint with full schema
+- `GET /api/v1/graph/health` -- entity/relation counts (global, not per-blueprint)
+- Blueprint `relations` field contains: `target`, `many`, `required`, `title`, `on_delete`, `reverse_name`
+- No endpoint for per-blueprint entity counts (needed -- see below)
+
+**Frontend (entity-level graph only):**
+- `react-force-graph-2d` rendering circles with labels on canvas
+- Force-directed layout with d3 physics (jittery until settled)
+- No custom node shapes, no edge labels, no side panel
+- Graph is a tab within entity detail page, not a standalone page
+
+**Gap:** The existing graph is entity-instance-level (shows specific pods, services). The new graph is blueprint-schema-level (shows "Service" connects to "Team" connects to "Cluster"). Completely different data, layout, and interaction model.
 
 ## Table Stakes
 
-Features users expect from an IDP software catalog. Missing any of these means the product feels incomplete or unusable for its core purpose.
+Features users expect from a Port.io-style data model graph. Missing any of these means the graph feels like a prototype rather than a shipped feature.
 
-### Layer 1: Data Model Engine
+### Node Rendering
 
-| Feature | Why Expected | Complexity | Notes |
-|---------|--------------|------------|-------|
-| Dynamic Blueprint CRUD | Port, OpsLevel, Backstage all let you define entity types at runtime or via config. A fixed schema is a dealbreaker -- every org's software model is different. | Medium | Must support create/update/delete of blueprints without redeployment. Port uses API + UI; Backstage uses YAML descriptors. |
-| Rich property types | Users need string, number, boolean, array, object, URL, email, datetime, markdown, enum, user/team references. Port supports ~20 property types. | Medium | Format variants (url, email, etc.) are essential for UI rendering and validation. |
-| Relations between blueprints | The entire value of a catalog is showing how things connect. Single-relation (service -> team) and many-relation (service -> [packages]) are both required. Port and Backstage both treat relations as first-class. | Medium | Must support required/optional, and ideally reverse-relation auto-generation. |
-| Entity CRUD with validation | Create, read, update, delete entities that conform to blueprint schemas. Backstage ingests YAML; Port supports API + UI + integration-driven creation. | Medium | Schema validation on write is non-negotiable. JSONB storage gives flexibility. |
-| Ownership tracking | Every entity must have an owner (team or user). This is the #1 question catalogs answer: "who owns this?" All IDP products enforce this. | Low | Should be a built-in relation pattern, not just a property. |
-| Search and filtering | Faceted search across entities by type, property values, ownership, tags. Every catalog product has this. Backstage has global search; Port has filter builder UI. | Medium | Must support text search + structured filters. Semantic search is a differentiator (see below). |
+| Feature | Why Expected | Complexity | Backend Dependency |
+|---------|--------------|------------|-------------------|
+| Rounded rectangle node shape | Port.io, Backstage graph plugin, and every ERD/schema visualization uses rectangles, not circles. Circles cannot contain structured content (icon + title + count). This is the single most visible difference from the existing entity graph. | Low | None -- frontend only |
+| Blueprint icon inside node | Blueprints have an `icon` field (already in the API response). Port.io displays the icon prominently in each node. Without it, nodes are anonymous boxes. | Low | None -- `icon` field exists. Uses `lucide-react` icons already in the project. |
+| Blueprint title as node label | The blueprint's `title` (e.g., "Microservice", "Deployment", "Team") must be readable inside or below the node. This is the primary identification mechanism. | Low | None -- `title` field exists |
+| Entity count badge on node | Port.io shows how many entities exist for each blueprint (e.g., "42 services"). This turns the graph from a static schema diagram into a live catalog overview. Users immediately see which blueprints are populated vs empty. | Medium | **NEW ENDPOINT NEEDED:** `GET /api/v1/blueprints/{id}/entity-count` or batch endpoint returning counts for all blueprints. Port.io has this exact API. |
+| Color-coded nodes | Each blueprint type needs a distinct, consistent color. Port.io assigns colors to blueprints. Without color coding, a graph with 10+ blueprints is visually indistinguishable noise. | Low | None -- assign colors from a palette based on blueprint identifier hash or index. Color could optionally become a blueprint-level field later. |
 
-### Layer 2: Integration Framework
+### Edge Rendering
 
-| Feature | Why Expected | Complexity | Notes |
-|---------|--------------|------------|-------|
-| Plugin-based connector architecture | Port Ocean, Backstage plugins, OpsLevel integrations -- all use a pluggable model. Must be extensible without core changes. | High | Base class with auth, fetch, error handling, normalization hooks. Port Ocean is async Python with kind-based handlers. |
-| Git provider connectors (GitHub/GitLab) | Table stakes for any engineering org. Repos, teams, languages, CI status. Port and Backstage both ship with these on day one. | Medium | Must map repos to service entities, extract metadata (languages, README, ownership files). |
-| Kubernetes connector | K8s is the runtime for most modern services. Namespaces, deployments, pods, services, health status. Port, Backstage, OpsLevel all have K8s integration. | Medium | Needs both cluster-level and namespace-level entity creation. |
-| Data mapping/transformation | JQ-based mapping (Port) or YAML templates (Backstage) to transform raw API responses into catalog entities. Without this, every connector is hardcoded. | High | JQ is the right choice -- powerful, standardized, developer-familiar. Port's JQ playground for testing is a great UX pattern. |
-| Full sync (initial + periodic) | Bulk import all data from a source. Every integration product supports this. Without it, catalog starts empty. | Medium | Must handle large datasets without timeout. Pagination support required. |
-| Webhook/event-driven sync | Real-time updates when things change in source systems. Port Ocean subscribes to webhooks (e.g., PagerDuty incident.created). Backstage uses polling by default but supports event-driven. | Medium | Falls back to polling if webhooks unavailable. |
+| Feature | Why Expected | Complexity | Backend Dependency |
+|---------|--------------|------------|-------------------|
+| Labeled relation edges | Port.io labels every edge with the relation name (e.g., "uses", "owned-by", "deployed-to"). Without labels, users cannot understand what the connections mean. This is the #1 gap vs the existing entity graph. | Medium | None -- relation keys and `title` fields exist in blueprint `relations` dict |
+| Direction arrows | Relations are directional (Service -> Team, not Team -> Service). Arrows show data flow / ownership direction. Every ER diagram and Port.io use arrows. | Low | None -- source/target implicit in relation definition |
+| Single vs many cardinality indicator | Port.io visually distinguishes "has one" vs "has many" relations (like ER diagram crow's foot notation or 1/N labels). The `many` boolean exists in the relation definition. | Medium | None -- `many` field exists in relation definition |
+| Distinct edge paths for multiple relations | Two blueprints can have multiple relations between them (e.g., Service->Team via "owner" and "oncall"). Each must be a separate, distinguishable edge. Port.io handles this. | Medium | None -- each key in `relations` dict is a separate relation |
 
-### Layer 6: API + Web UI
+### Interactions
 
-| Feature | Why Expected | Complexity | Notes |
-|---------|--------------|------------|-------|
-| REST API for all operations | Blueprint CRUD, Entity CRUD, Relations, Search. Every IDP product is API-first. | Medium | OpenAPI spec recommended. Consistent pagination, filtering, error responses. |
-| Catalog browser (list/table view) | The primary UI -- browse entities by type, filter, sort. Port has table + card views; Backstage has a catalog page with filters. | Medium | Must support column customization, sorting, pagination, quick filters by type/owner. |
-| Entity detail page | Click an entity, see all its properties, relations, provenance. Every IDP has this. Port shows properties + related entities + scorecards on one page. | Medium | Related entities should be clickable (navigate the graph via UI). |
-| Authentication | JWT-based API auth is minimum. Every production IDP requires auth. | Low | Basic JWT auth is sufficient for v1 per project constraints. |
+| Feature | Why Expected | Complexity | Backend Dependency |
+|---------|--------------|------------|-------------------|
+| Click-to-select node | Clicking a blueprint node should visually select it and trigger a detail view. This is the universal interaction pattern for graph UIs. Port.io, Backstage graph, and React Flow all support this natively. | Low | None |
+| Side panel with blueprint details | Port.io shows blueprint details (properties list, relations, entity count, description) in a slide-out panel when a node is selected. Without this, users must navigate away from the graph to learn about a blueprint. | Medium | None -- blueprint detail data already available from existing API |
+| Zoom, pan, drag | Standard canvas interactions. Users need to navigate large data models (17+ blueprints already in this project). React Flow provides these out of the box. | Low | None -- React Flow built-in |
+| Drag to reposition nodes | Users should be able to manually adjust node positions for clarity. Port.io and React Flow both support this. Positions should persist during the session. | Low | None -- React Flow built-in |
+
+### Layout
+
+| Feature | Why Expected | Complexity | Backend Dependency |
+|---------|--------------|------------|-------------------|
+| Stable deterministic layout | The existing entity graph uses force-directed physics which causes jitter on every load. A data model graph must be stable -- same positions on every render. Port.io's builder page uses a fixed/deterministic layout. Dagre or ELK algorithms produce stable tree/DAG layouts. | Medium | None -- layout is frontend-only. Use dagre or elkjs. |
+| No force simulation | Force-directed layout is wrong for a schema/data-model graph. It treats all relationships equally and produces organic blobs. Data models have hierarchical structure (Service at center, infrastructure below, teams above). Dagre/ELK respect direction. | Low | None -- choosing the right layout algorithm |
+
+### Theme Support
+
+| Feature | Why Expected | Complexity | Backend Dependency |
+|---------|--------------|------------|-------------------|
+| Dark/light theme | The existing app uses `next-themes` with dark/light support. The graph must match. The existing entity graph already adapts edge colors to theme. React Flow supports CSS variable-based theming. | Low | None -- use existing `next-themes` / `resolvedTheme` |
+| Consistent color palette across themes | Node colors must be readable in both light and dark modes. A single hex color per blueprint will look wrong in one mode. Need light-mode and dark-mode variants. | Low | None |
+
+### Standalone Page
+
+| Feature | Why Expected | Complexity | Backend Dependency |
+|---------|--------------|------------|-------------------|
+| Dedicated `/data-model` page | Port.io has `/settings/data-model` as a standalone page. The data model graph is an overview of the entire catalog structure, not tied to a single entity. It must be a top-level navigation destination. PROJECT.md lists "Full graph explorer page (standalone)" as an active requirement. | Medium | None -- new Next.js page route |
 
 ## Differentiators
 
-Features that set this product apart. Not universally expected, but provide competitive advantage. The Knowledge Graph / Context Lake is the primary differentiator.
-
-### Layer 1: Data Model (Advanced)
+Features that go beyond Port.io's baseline, providing extra value. Not expected for parity, but worth considering.
 
 | Feature | Value Proposition | Complexity | Notes |
 |---------|-------------------|------------|-------|
-| Mirror properties | Enrich entity data by pulling properties from related entities. Port calls these "mirror properties" -- e.g., show the owning team's Slack channel on a service entity without duplicating data. | Medium | Requires relation traversal at read time. Enables richer entity detail pages without data duplication. |
-| Aggregation/calculation properties | Computed properties: count, avg, sum, min, max across related entities. Port calls these "aggregation properties" -- e.g., count of open incidents for a service. | Medium | Must recompute on relation/entity changes. Enables scorecards-like functionality at the data model level. |
-| Schema migration engine | When a blueprint changes, validate impact on existing entities and migrate gracefully. Most IDPs handle this poorly or require manual cleanup. | High | Cache invalidation, relation validation, property coercion. A robust migration engine is rare and valuable. |
-| Blueprint versioning | Track blueprint schema changes over time. Enables audit trails and rollback. Port does not expose this prominently; it would be differentiating. | Medium | Git-like history of schema evolution. |
-
-### Layer 2: Integration (Advanced)
-
-| Feature | Value Proposition | Complexity | Notes |
-|---------|-------------------|------------|-------|
-| Entity provenance tracking | Know which integration sourced which properties, with timestamps and conflict resolution. Most IDPs show "last synced" but not property-level provenance. | High | Critical for trust in multi-source environments. When GitLab and K8s both report on a service, users need to know which value is authoritative. |
-| Incremental/delta sync | Only sync changes since last sync, not full re-import. Port Ocean supports this but many connectors fall back to full sync. | Medium | Requires state tracking per connector. Major performance benefit at scale. |
-| Mapping playground/tester | Interactive JQ testing against real or sample data before deploying a mapping. Port has this in their UI. | Medium | Dramatically improves integration authoring DX. Reduces trial-and-error cycles. |
-
-### Layer 3: Knowledge Graph / Context Lake (Primary Differentiator)
-
-| Feature | Value Proposition | Complexity | Notes |
-|---------|-------------------|------------|-------|
-| Graph construction from catalog data | Automatically build a graph from entities + relations. Port announced their "dependency graph" as a major feature. Most catalogs are list-based, not graph-based. | High | Neo4j as the graph store. Dual-write from PostgreSQL entity changes to Neo4j graph. |
-| Multi-hop dependency traversal | "What depends on this database, transitively?" -- traverse N hops through the graph. This is the killer feature for incident response and change management. | High | Cypher queries on Neo4j. Must support configurable depth limits. |
-| Blast radius / impact analysis | "If this service goes down, what's affected?" -- reverse dependency traversal with scope quantification. Port's dependency graph enables this; few competitors do it well. | High | Combines forward and reverse traversal with criticality weighting. |
-| Semantic search (vector embeddings) | Natural language queries: "find the payment processing services" instead of exact keyword matching. Very few IDPs offer this today. | High | Requires embedding generation for entity metadata and vector similarity search. pgvector or dedicated vector store. |
-| Graph visualization | Interactive dependency graph rendering in the UI. Port shipped this as a headline feature. Most catalogs only show list/table views. | High | Force-directed or hierarchical layout. Filtering by depth, entity type, relation type. Must be performant for large graphs. |
-| Temporal graph queries | "What did the dependency graph look like last Tuesday?" -- historical graph state for post-incident analysis. Almost no IDP offers this. | Very High | Requires versioned graph snapshots or event-sourced graph construction. Major differentiator but very complex. |
-
-### Layer 6: API + UI (Advanced)
-
-| Feature | Value Proposition | Complexity | Notes |
-|---------|-------------------|------------|-------|
-| Graph query API endpoint | Expose Cypher-like or custom graph query language via REST. Most IDPs only offer CRUD endpoints, not graph traversal endpoints. | High | Must abstract Neo4j query complexity while remaining powerful. |
-| Dashboard/widget system | Customizable dashboards with entity counts, charts, dependency maps. Port has a dashboard builder with multiple widget types. | High | Useful but should be deferred after core graph features work. |
-| Blueprint editor (visual) | Drag-and-drop or form-based blueprint creation in the UI. Port has this; Backstage requires YAML editing. | Medium | Significantly lowers barrier for non-developer platform engineers. |
+| Click-through to entity list | Clicking a blueprint node could navigate to the filtered catalog view for that blueprint type (e.g., click "Service" node -> catalog filtered to services). Port.io does this. Bridges schema view and instance view. | Low | Existing catalog browser already supports blueprint filtering via URL params |
+| Minimap | React Flow provides a built-in `<MiniMap>` component for large graphs. Shows a zoomed-out overview with current viewport indicator. Useful when 17+ blueprints overflow the viewport. | Low | React Flow built-in component, trivial to add |
+| Relation type filtering | Toggle visibility of specific relation types (e.g., hide "reverse" relations, show only "ownership" relations). Reduces visual clutter in dense graphs. | Medium | Frontend-only filtering on existing relation data |
+| Fit-to-view button | One-click to auto-zoom to fit all nodes in viewport. React Flow has `fitView()` API. | Low | React Flow built-in |
+| Export graph as image | Download the data model graph as PNG/SVG for documentation or presentations. | Medium | React Flow does not have built-in export; requires html-to-image or similar |
+| Persist node positions | Save manually-adjusted node positions to localStorage or backend so the layout survives page refresh. Port.io persists positions. | Medium | localStorage is simplest; backend persistence is more robust but needs a new API |
+| Animated edge on hover | Highlight the edge path with animation when hovering, making it easier to trace connections in dense graphs. | Low | React Flow supports animated edges |
+| Legend/key | Show a color legend mapping colors to blueprint types. Useful when there are many blueprint types. | Low | Frontend-only, auto-generated from palette |
 
 ## Anti-Features
 
-Features to explicitly NOT build in this scope. These are either out of scope per PROJECT.md, premature, or actively harmful to the core mission.
+Features to explicitly NOT build for this milestone.
 
 | Anti-Feature | Why Avoid | What to Do Instead |
 |--------------|-----------|-------------------|
-| Scorecard/maturity engine | Deferred per PROJECT.md. Building scorecards before the data model and integration layer are solid leads to scorecards over unreliable data. Port's own scorecards are criticized as "not first-class." | Get the catalog data right first. Aggregation properties in Layer 1 provide basic metric capability. |
-| Self-service actions (scaffolding, provisioning) | Deferred per PROJECT.md. Actions are a Layer 5 concern. Building them before the catalog is complete means actions operate on incomplete context. | Focus on read-path excellence. Actions can be added once the catalog is trusted. |
-| Full RBAC with entity-level permissions | Deferred per PROJECT.md. Entity-level ACLs add massive complexity to every query. Basic JWT auth is sufficient for single-org deployment. | JWT auth with role claims. Revisit RBAC when multi-team adoption creates real permission needs. |
-| SSO/SAML | Enterprise feature deferred per PROJECT.md. Adds auth complexity without core value. | JWT-based auth. SSO integration is straightforward to add later. |
-| AI agent / MCP interface | Out of scope per PROJECT.md. The knowledge graph must exist before AI agents can query it meaningfully. | Build the graph API well -- it becomes the foundation AI agents will use later. |
-| Backstage-style YAML-file-as-source-of-truth | Backstage requires developers to maintain catalog-info.yaml in every repo. This creates adoption friction and data staleness. Port explicitly moved away from this. | Integration-driven discovery. The catalog should be populated automatically, not by developer toil. |
-| Plugin marketplace / UI extension system | Backstage's plugin architecture is powerful but creates massive maintenance burden. For a focused IDP, connector extensibility is sufficient. | Plugin-based connectors yes; plugin-based UI components no. Keep the UI coherent and maintainable. |
-| Multi-tenant isolation | Single-org deployment per PROJECT.md. Tenant isolation adds complexity to every data access path. | Single-tenant from day one. Tenant isolation is an architectural decision best made early IF needed, but it is not needed here. |
-| Cloud provider resource discovery (AWS/GCP/Azure) | Deferred per PROJECT.md. Massive scope -- each cloud has hundreds of resource types. | Start with Git + K8s. Cloud connectors are a natural Phase 2+ expansion. |
+| Visual blueprint editor (create/edit blueprints by dragging on the graph) | Massive scope increase. Port.io's builder allows creating blueprints from the graph page but this requires form integration, validation UI, error handling. The milestone is about visualization, not editing. | Read-only graph. Use existing API/UI for blueprint CRUD. Add editing in a future milestone. |
+| Entity-instance nodes on the same graph | Mixing blueprint-level and entity-level nodes creates a confusing hybrid. Port.io keeps these separate (builder page vs entity dependency graph). The existing entity graph already handles instance-level visualization. | Keep blueprint graph and entity graph as separate views. |
+| Graph-based relation creation (drag edge between nodes to create relation) | Requires complex state management, validation, API calls, undo/redo. Out of scope for a visualization milestone. | Relations are created via API. The graph is read-only. |
+| 3D graph rendering | react-force-graph supports 3D but it adds complexity without clear value for a schema diagram. 3D is useful for large entity graphs (thousands of nodes), not for 10-20 blueprint nodes. | 2D only. React Flow is 2D-native and provides the right abstractions. |
+| Real-time collaborative editing | Multiple users editing blueprint positions simultaneously. Requires WebSocket infrastructure, conflict resolution. | Single-user view. Positions are per-session or per-user (localStorage). |
+| Custom layout algorithm | Writing a custom layout engine for optimal blueprint positioning. Dagre/ELK are proven and sufficient. | Use dagre (simple, fast, good enough) or elkjs (more advanced if needed). |
+| Replace existing entity graph | The v1.0 entity-level force graph (react-force-graph-2d) should remain untouched. It serves a different purpose (instance-level traversal). Do not refactor or replace it. | Coexist: entity graph tab stays as-is, new blueprint graph is a separate page. |
 
 ## Feature Dependencies
 
 ```
-Blueprint CRUD --> Entity CRUD (entities require blueprints)
-Blueprint CRUD --> Relation Engine (relations connect blueprints)
-Relation Engine --> Mirror Properties (mirrors traverse relations)
-Relation Engine --> Aggregation Properties (aggregations span relations)
-Entity CRUD --> Integration Connectors (connectors create entities)
-Integration Connectors --> Data Mapping (JQ) (mapping transforms raw data to entities)
-Integration Connectors --> Sync Mechanisms (full/incremental/webhook)
-Entity CRUD + Relation Engine --> Graph Construction (graph built from entities + relations)
-Graph Construction --> Multi-hop Queries (queries require graph)
-Graph Construction --> Blast Radius Analysis (impact analysis requires graph)
-Graph Construction --> Graph Visualization (UI requires graph data)
-Entity CRUD --> Search + Filtering (search indexes entities)
-Entity CRUD --> Semantic Search (embeddings generated from entity metadata)
-Blueprint CRUD + Entity CRUD --> REST API (API exposes CRUD operations)
-REST API --> Web UI (UI consumes API)
-Authentication --> REST API (auth protects API)
+List Blueprints API (exists) -----> Blueprint Graph Page
+                                        |
+Per-Blueprint Entity Count (NEW) -------> Entity Count Badge on Nodes
+                                        |
+Blueprint Relations (exists) ---------> Edge Rendering (labels, arrows, cardinality)
+                                        |
+React Flow (NEW dep) -----------------> Custom Node Components
+                                   |--> Dagre/ELK Layout
+                                   |--> Zoom/Pan/Drag
+                                   |--> Edge Labels + Markers
+                                        |
+next-themes (exists) -----------------> Dark/Light Theme
+                                        |
+Click-to-select ----------------------> Side Panel Detail View
+                                        |
+Side Panel --------------------------> Click-through to Catalog (optional)
 ```
+
+**Critical new dependencies:**
+1. `@xyflow/react` (React Flow v12) -- replaces react-force-graph-2d for the blueprint graph only
+2. `@dagrejs/dagre` -- stable hierarchical layout algorithm
+3. Backend: per-blueprint entity count endpoint (or batch all-counts endpoint)
 
 ## MVP Recommendation
 
-**Prioritize (Phase 1 -- Foundation):**
-1. Blueprint CRUD with rich property types -- the schema system everything else depends on
-2. Relation engine (single/many, required/optional, reverse) -- connects the data model
-3. Entity CRUD with JSONB storage + schema validation -- the core data operations
-4. REST API for all above -- enables both UI and integrations to work
-5. Basic authentication (JWT) -- protects the API
+**Phase 1 -- Core Graph (must-have):**
+1. Standalone `/data-model` page with React Flow canvas
+2. Rounded rectangle custom nodes with icon + title + entity count
+3. Color-coded nodes from a consistent palette
+4. Labeled directed edges with single/many indicators
+5. Dagre layout (stable, no jitter)
+6. Dark/light theme support
+7. Backend: entity count per blueprint endpoint
 
-**Prioritize (Phase 2 -- Data Population):**
-1. Connector base class + plugin architecture -- the extensibility foundation
-2. GitLab connector -- real-world data validation (per project context: connects to actual infrastructure)
-3. GitHub connector -- second source of truth, tests multi-source scenarios
-4. JQ mapping engine -- makes connectors flexible without code changes
-5. Full sync + incremental polling -- keeps catalog current
+**Phase 2 -- Interactions (must-have):**
+1. Click-to-select with side panel (blueprint details, properties, relations)
+2. Zoom/pan/drag with fit-to-view button
+3. Click-through from side panel to filtered catalog view
 
-**Prioritize (Phase 3 -- Knowledge Graph):**
-1. Graph construction (entity/relation sync to Neo4j) -- the core differentiator
-2. Multi-hop dependency queries -- the killer query capability
-3. Blast radius / impact analysis -- the killer use case
-4. Graph query API endpoint -- expose graph power via REST
-
-**Prioritize (Phase 4 -- UI + Search):**
-1. Catalog browser (table/card views) -- primary browse experience
-2. Entity detail page with relations -- navigate the catalog
-3. Graph visualization -- see dependencies visually
-4. Search + filtering -- find entities quickly
-5. Semantic search -- natural language discovery
-
-**Defer:**
-- Scorecards: Until catalog data is trusted and comprehensive
-- Self-service actions: Until catalog is the system of record
-- Dashboard/widget system: Until core catalog UX is solid
-- Temporal graph queries: Very high complexity, defer until graph fundamentals proven
-- Blueprint versioning: Nice-to-have after migration engine works
-- Kubernetes connector: Phase 2 or 3, after Git connectors validate the framework
-- Cloud connectors: Future milestone entirely
+**Defer to later:**
+- Visual blueprint editor (creation/editing from graph)
+- Position persistence (localStorage or backend)
+- Export as image
+- Relation type filtering
+- Minimap (add if 20+ blueprints make navigation hard)
 
 ## Sources
 
-- [Port.io overview and features](https://docs.port.io/)
-- [Port.io Blueprints guide](https://www.port.io/guide/blueprints)
-- [Port.io Software Catalog guide](https://www.port.io/guide/software-catalog)
-- [Port.io dependency graph announcement](https://www.port.io/blog/announcing-the-software-catalog-dependency-graph)
-- [Port Ocean framework documentation](https://ocean.port.io/)
-- [Port.io data model configuration](https://docs.port.io/build-your-software-catalog/customize-integrations/configure-data-model/)
-- [Port.io JQ mapping configuration](https://docs.port.io/build-your-software-catalog/customize-integrations/configure-mapping/)
-- [Port.io mirror properties](https://docs.port.io/build-your-software-catalog/customize-integrations/configure-data-model/setup-blueprint/properties/mirror-property/)
-- [Backstage system model](https://backstage.io/docs/features/software-catalog/system-model/)
-- [Backstage entity descriptor format](https://backstage.io/docs/features/software-catalog/descriptor-format/)
-- [OpsLevel vs Backstage comparison](https://www.opslevel.com/resources/cortex-vs-backstage-whats-the-best-internal-developer-portal)
-- [Port vs Backstage comparison (OpsLevel)](https://www.opslevel.com/resources/port-vs-backstage-whats-the-best-internal-developer-portal)
-- [Backstage alternatives 2025 (Port)](https://www.port.io/blog/top-backstage-alternatives)
-- [Datadog IDP software catalog](https://docs.datadoghq.com/internal_developer_portal/software_catalog/)
-- [2025 State of Internal Developer Portals (Port)](https://www.port.io/state-of-internal-developer-portals)
-- [Harness IDP catalog overview](https://developer.harness.io/docs/internal-developer-portal/catalog/overview/)
+- [Port.io Data Model Configuration](https://docs.port.io/build-your-software-catalog/customize-integrations/configure-data-model/)
+- [Port.io Blueprint Setup](https://docs.port.io/build-your-software-catalog/customize-integrations/configure-data-model/setup-blueprint/)
+- [Port.io Relate Blueprints](https://docs.port.io/build-your-software-catalog/customize-integrations/configure-data-model/relate-blueprints/)
+- [Port.io Blueprint Entity Count API](https://docs.port.io/api-reference/get-a-blueprints-entity-count/)
+- [Port.io Blueprints Guide](https://www.port.io/guide/blueprints)
+- [Port.io Data Model Blog](https://www.port.io/blog/what-you-need-to-know-about-the-data-model-in-an-internal-developer-portal)
+- [React Flow Custom Nodes](https://reactflow.dev/learn/customization/custom-nodes)
+- [React Flow Dagre Layout Example](https://reactflow.dev/examples/layout/dagre)
+- [React Flow Theming](https://reactflow.dev/learn/customization/theming)
+- [React Flow Edge Markers](https://reactflow.dev/examples/edges/markers)
+- [Backstage Catalog Graph Plugin](https://roadie.io/backstage/plugins/catalog-graph/)
+- [Graph Visualization UX Best Practices](https://cambridge-intelligence.com/graph-visualization-ux-how-to-avoid-wrecking-your-graph-visualization/)
+- [InfraCloud Port.io Overview (Builder UI description)](https://www.infracloud.io/blogs/unlocking-basics-of-port/)
