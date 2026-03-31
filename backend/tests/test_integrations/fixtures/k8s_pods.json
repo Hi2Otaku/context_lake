@@ -1,0 +1,68 @@
+[
+  {
+    "metadata": {
+      "name": "backend-api-7d4f8b6c5-x9k2m",
+      "namespace": "production",
+      "uid": "pod-uid-001",
+      "creation_timestamp": "2025-03-20T14:00:00Z",
+      "labels": {
+        "app": "backend-api",
+        "pod-template-hash": "7d4f8b6c5"
+      },
+      "owner_references": [
+        {
+          "api_version": "apps/v1",
+          "kind": "ReplicaSet",
+          "name": "backend-api-7d4f8b6c5",
+          "uid": "rs-uid-001"
+        }
+      ]
+    },
+    "spec": {
+      "node_name": "node-1",
+      "containers": [
+        {"name": "api", "image": "backend-api:v1.2.3"},
+        {"name": "sidecar", "image": "envoy:v1.28"}
+      ]
+    },
+    "status": {
+      "phase": "Running",
+      "container_statuses": [
+        {"name": "api", "ready": true, "restart_count": 0, "state": {"running": {"started_at": "2025-03-20T14:01:00Z"}}},
+        {"name": "sidecar", "ready": true, "restart_count": 1, "state": {"running": {"started_at": "2025-03-20T14:01:05Z"}}}
+      ]
+    }
+  },
+  {
+    "metadata": {
+      "name": "frontend-app-5c8d9f7a2-p3n4q",
+      "namespace": "production",
+      "uid": "pod-uid-002",
+      "creation_timestamp": "2025-03-21T10:00:00Z",
+      "labels": {
+        "app": "frontend-app",
+        "pod-template-hash": "5c8d9f7a2"
+      },
+      "owner_references": [
+        {
+          "api_version": "apps/v1",
+          "kind": "ReplicaSet",
+          "name": "frontend-app-5c8d9f7a2",
+          "uid": "rs-uid-002"
+        }
+      ]
+    },
+    "spec": {
+      "node_name": "node-2",
+      "containers": [
+        {"name": "frontend", "image": "frontend-app:v2.0.0"}
+      ]
+    },
+    "status": {
+      "phase": "Running",
+      "container_statuses": [
+        {"name": "frontend", "ready": true, "restart_count": 0, "state": {"running": {"started_at": "2025-03-21T10:01:00Z"}}}
+      ]
+    }
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "metadata": {
+      "name": "backend-api-7d4f8b6c5",
+      "namespace": "production",
+      "uid": "rs-uid-001",
+      "creation_timestamp": "2025-03-20T14:00:00Z",
+      "labels": {
+        "app": "backend-api",
+        "pod-template-hash": "7d4f8b6c5"
+      },
+      "owner_references": [
+        {
+          "api_version": "apps/v1",
+          "kind": "Deployment",
+          "name": "backend-api",
+          "uid": "deploy-uid-001"
+        }
+      ]
+    },
+    "spec": {
+      "replicas": 3
+    },
+    "status": {
+      "replicas": 3,
+      "ready_replicas": 3
+    }
+  },
+  {
+    "metadata": {
+      "name": "frontend-app-5c8d9f7a2",
+      "namespace": "production",
+      "uid": "rs-uid-002",
+      "creation_timestamp": "2025-03-21T10:00:00Z",
+      "labels": {
+        "app": "frontend-app",
+        "pod-template-hash": "5c8d9f7a2"
+      },
+      "owner_references": [
+        {
+          "api_version": "apps/v1",
+          "kind": "Deployment",
+          "name": "frontend-app",
+          "uid": "deploy-uid-002"
+        }
+      ]
+    },
+    "spec": {
+      "replicas": 2
+    },
+    "status": {
+      "replicas": 2,
+      "ready_replicas": 2
+    }
+  }
+]

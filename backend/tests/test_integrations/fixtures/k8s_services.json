@@ -1,0 +1,44 @@
+[
+  {
+    "metadata": {
+      "name": "backend-api-svc",
+      "namespace": "production",
+      "uid": "svc-uid-001",
+      "creation_timestamp": "2025-03-01T12:05:00Z",
+      "labels": {
+        "app": "backend-api"
+      }
+    },
+    "spec": {
+      "type": "ClusterIP",
+      "cluster_ip": "10.96.0.100",
+      "ports": [
+        {"name": "http", "port": 80, "target_port": 8000, "protocol": "TCP"}
+      ],
+      "selector": {
+        "app": "backend-api"
+      }
+    }
+  },
+  {
+    "metadata": {
+      "name": "frontend-lb",
+      "namespace": "production",
+      "uid": "svc-uid-002",
+      "creation_timestamp": "2025-03-05T09:10:00Z",
+      "labels": {
+        "app": "frontend-app"
+      }
+    },
+    "spec": {
+      "type": "LoadBalancer",
+      "cluster_ip": "10.96.0.200",
+      "ports": [
+        {"name": "https", "port": 443, "target_port": 3000, "protocol": "TCP"}
+      ],
+      "selector": {
+        "app": "frontend-app"
+      }
+    }
+  }
+]

@@ -1,0 +1,40 @@
+[
+  {
+    "metadata": {
+      "name": "fluentd",
+      "namespace": "kube-system",
+      "uid": "ds-uid-001",
+      "creation_timestamp": "2025-01-10T07:00:00Z",
+      "labels": {
+        "app": "fluentd",
+        "tier": "logging"
+      }
+    },
+    "spec": {},
+    "status": {
+      "desired_number_scheduled": 3,
+      "current_number_scheduled": 3,
+      "number_ready": 3,
+      "conditions": []
+    }
+  },
+  {
+    "metadata": {
+      "name": "node-exporter",
+      "namespace": "monitoring",
+      "uid": "ds-uid-002",
+      "creation_timestamp": "2025-01-10T07:30:00Z",
+      "labels": {
+        "app": "node-exporter",
+        "tier": "monitoring"
+      }
+    },
+    "spec": {},
+    "status": {
+      "desired_number_scheduled": 3,
+      "current_number_scheduled": 3,
+      "number_ready": 2,
+      "conditions": []
+    }
+  }
+]

@@ -1,0 +1,58 @@
+[
+  {
+    "metadata": {
+      "name": "backend-api",
+      "namespace": "production",
+      "uid": "deploy-uid-001",
+      "creation_timestamp": "2025-03-01T12:00:00Z",
+      "labels": {
+        "app": "backend-api",
+        "tier": "backend"
+      },
+      "owner_references": []
+    },
+    "spec": {
+      "replicas": 3,
+      "strategy": {
+        "type": "RollingUpdate"
+      }
+    },
+    "status": {
+      "replicas": 3,
+      "ready_replicas": 3,
+      "available_replicas": 3,
+      "conditions": [
+        {"type": "Available", "status": "True", "reason": "MinimumReplicasAvailable", "message": "Deployment has minimum availability."},
+        {"type": "Progressing", "status": "True", "reason": "NewReplicaSetAvailable", "message": "ReplicaSet has successfully progressed."}
+      ]
+    }
+  },
+  {
+    "metadata": {
+      "name": "frontend-app",
+      "namespace": "production",
+      "uid": "deploy-uid-002",
+      "creation_timestamp": "2025-03-05T09:00:00Z",
+      "labels": {
+        "app": "frontend-app",
+        "tier": "frontend"
+      },
+      "owner_references": []
+    },
+    "spec": {
+      "replicas": 2,
+      "strategy": {
+        "type": "Recreate"
+      }
+    },
+    "status": {
+      "replicas": 2,
+      "ready_replicas": 2,
+      "available_replicas": 2,
+      "conditions": [
+        {"type": "Available", "status": "True", "reason": "MinimumReplicasAvailable", "message": "Deployment has minimum availability."},
+        {"type": "Progressing", "status": "True", "reason": "NewReplicaSetAvailable", "message": "ReplicaSet has successfully progressed."}
+      ]
+    }
+  }
+]

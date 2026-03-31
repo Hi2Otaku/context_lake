@@ -1,0 +1,33 @@
+[
+  {
+    "metadata": {
+      "name": "default",
+      "uid": "ns-uid-001",
+      "creation_timestamp": "2025-01-10T08:00:00Z",
+      "labels": {
+        "kubernetes.io/metadata.name": "default"
+      },
+      "annotations": {}
+    },
+    "status": {
+      "phase": "Active"
+    }
+  },
+  {
+    "metadata": {
+      "name": "production",
+      "uid": "ns-uid-002",
+      "creation_timestamp": "2025-02-15T10:30:00Z",
+      "labels": {
+        "kubernetes.io/metadata.name": "production",
+        "env": "prod"
+      },
+      "annotations": {
+        "description": "Production workloads"
+      }
+    },
+    "status": {
+      "phase": "Active"
+    }
+  }
+]

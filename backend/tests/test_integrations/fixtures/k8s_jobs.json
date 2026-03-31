@@ -1,0 +1,60 @@
+[
+  {
+    "metadata": {
+      "name": "db-migration-v5",
+      "namespace": "production",
+      "uid": "job-uid-001",
+      "creation_timestamp": "2025-03-25T06:00:00Z",
+      "labels": {
+        "app": "db-migration",
+        "version": "v5"
+      },
+      "owner_references": []
+    },
+    "spec": {
+      "completions": 1
+    },
+    "status": {
+      "succeeded": 1,
+      "failed": 0,
+      "active": 0,
+      "conditions": [
+        {"type": "Complete", "status": "True", "reason": "JobComplete"}
+      ],
+      "start_time": "2025-03-25T06:00:05Z",
+      "completion_time": "2025-03-25T06:02:30Z"
+    }
+  },
+  {
+    "metadata": {
+      "name": "data-export-batch",
+      "namespace": "production",
+      "uid": "job-uid-002",
+      "creation_timestamp": "2025-03-26T00:00:00Z",
+      "labels": {
+        "app": "data-export"
+      },
+      "owner_references": [
+        {
+          "api_version": "batch/v1",
+          "kind": "CronJob",
+          "name": "data-export",
+          "uid": "cj-uid-001"
+        }
+      ]
+    },
+    "spec": {
+      "completions": 3
+    },
+    "status": {
+      "succeeded": 2,
+      "failed": 1,
+      "active": 0,
+      "conditions": [
+        {"type": "Failed", "status": "True", "reason": "BackoffLimitExceeded"}
+      ],
+      "start_time": "2025-03-26T00:00:10Z",
+      "completion_time": null
+    }
+  }
+]

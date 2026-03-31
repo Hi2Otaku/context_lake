@@ -1,0 +1,44 @@
+[
+  {
+    "metadata": {
+      "name": "postgres",
+      "namespace": "production",
+      "uid": "sts-uid-001",
+      "creation_timestamp": "2025-02-20T08:00:00Z",
+      "labels": {
+        "app": "postgres",
+        "tier": "database"
+      }
+    },
+    "spec": {
+      "replicas": 3,
+      "service_name": "postgres-headless"
+    },
+    "status": {
+      "replicas": 3,
+      "ready_replicas": 3,
+      "conditions": []
+    }
+  },
+  {
+    "metadata": {
+      "name": "redis",
+      "namespace": "production",
+      "uid": "sts-uid-002",
+      "creation_timestamp": "2025-02-21T09:00:00Z",
+      "labels": {
+        "app": "redis",
+        "tier": "cache"
+      }
+    },
+    "spec": {
+      "replicas": 1,
+      "service_name": "redis-headless"
+    },
+    "status": {
+      "replicas": 1,
+      "ready_replicas": 1,
+      "conditions": []
+    }
+  }
+]
