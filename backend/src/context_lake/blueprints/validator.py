@@ -4,10 +4,14 @@ Converts Blueprint schema dicts into Pydantic models that can validate
 entity property data at runtime. Used in Phase 2 for entity validation.
 """
 
+import json
 from enum import Enum as StdEnum
 from typing import Any, Optional
 
 from pydantic import Field, create_model
+
+# Module-level cache: JSON-serialized schema -> Pydantic model class
+_validator_cache: dict[str, type] = {}
 
 PROPERTY_TYPE_MAP: dict[str, type] = {
     "string": str,
@@ -30,6 +34,9 @@ FORMAT_TYPE_MAP: dict[str, tuple[type, Any]] = {
 def build_validator_model(schema: dict) -> type:
     """Convert Blueprint schema dict into a Pydantic model for entity validation.
 
+    Uses a module-level cache keyed by deterministic JSON serialization of
+    the schema dict. Cache hits return the existing model class directly.
+
     Args:
         schema: Dict with keys ``properties`` (dict of PropertyDefinition-like dicts)
                 and ``required`` (list of str).
@@ -37,6 +44,10 @@ def build_validator_model(schema: dict) -> type:
     Returns:
         A dynamically-created Pydantic model class.
     """
+    cache_key = json.dumps(schema, sort_keys=True)
+    if cache_key in _validator_cache:
+        return _validator_cache[cache_key]
+
     fields: dict[str, Any] = {}
     required_fields = set(schema.get("required", []))
 
@@ -74,4 +85,25 @@ def build_validator_model(schema: dict) -> type:
             else:
                 fields[prop_name] = (Optional[field_type], None)
 
-    return create_model("DynamicEntityValidator", **fields)
+    model = create_model("DynamicEntityValidator", **fields)
+    _validator_cache[cache_key] = model
+    return model
+
+
+def invalidate_validator_cache(schema: dict | None = None) -> None:
+    """Invalidate cached validator models.
+
+    Args:
+        schema: If provided, remove only the cache entry for this schema.
+                If None, clear the entire cache.
+    """
+    if schema is None:
+        _validator_cache.clear()
+    else:
+        cache_key = json.dumps(schema, sort_keys=True)
+        _validator_cache.pop(cache_key, None)
+
+
+def get_cache_size() -> int:
+    """Return the number of cached validator models (for testing)."""
+    return len(_validator_cache)

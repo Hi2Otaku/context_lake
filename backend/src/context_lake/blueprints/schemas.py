@@ -88,6 +88,15 @@ class BlueprintUpdate(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
 
+class SchemaChangeResponse(BaseModel):
+    """API response model for dry-run schema change impact analysis."""
+
+    total_entities: int
+    affected_count: int
+    safe_to_apply: bool
+    violations: list[dict] = []
+
+
 class BlueprintResponse(BaseModel):
     """Response schema for Blueprint data."""
 

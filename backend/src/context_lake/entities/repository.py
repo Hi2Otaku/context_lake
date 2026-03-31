@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from context_lake.entities.models import EntityModel
@@ -161,6 +161,51 @@ class EntityRepository:
         )
         await self.session.execute(stmt)
         await self.session.flush()
+
+    async def count_by_blueprint(self, blueprint_id: str) -> int:
+        """Return the number of entities for a given blueprint."""
+        stmt = select(func.count()).select_from(EntityModel).where(
+            EntityModel.blueprint_id == blueprint_id
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one()
+
+    async def list_all_properties(self, blueprint_id: str) -> list[dict]:
+        """Return all entities for a blueprint as property dicts.
+
+        Uses internal pagination (batches of 500) to avoid loading the
+        entire table into memory at once.
+
+        Returns:
+            List of dicts with keys: id, identifier, properties.
+        """
+        batch_size = 500
+        offset = 0
+        all_entities: list[dict] = []
+
+        while True:
+            stmt = (
+                select(EntityModel)
+                .where(EntityModel.blueprint_id == blueprint_id)
+                .order_by(EntityModel.created_at, EntityModel.identifier)
+                .offset(offset)
+                .limit(batch_size)
+            )
+            result = await self.session.execute(stmt)
+            batch = list(result.scalars().all())
+
+            for entity in batch:
+                all_entities.append({
+                    "id": entity.id,
+                    "identifier": entity.identifier,
+                    "properties": entity.properties or {},
+                })
+
+            if len(batch) < batch_size:
+                break
+            offset += batch_size
+
+        return all_entities
 
     async def create_relation(
         self,
