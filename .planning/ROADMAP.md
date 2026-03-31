@@ -19,7 +19,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 5: Kubernetes Connector** - Kubernetes connector syncing namespaces, deployments, pods, services, and health (completed 2026-03-31)
 - [x] **Phase 6: Knowledge Graph** - Neo4j graph construction, dual-store sync, multi-hop traversal, and blast radius analysis (completed 2026-03-31)
 - [ ] **Phase 7: Semantic Search** - Vector embeddings and natural language entity search
-- [ ] **Phase 8: Web UI** - Catalog browser, entity detail pages, and global search interface
+- [x] **Phase 8: Web UI** - Catalog browser, entity detail pages, and global search interface (completed 2026-03-31)
 
 ## Phase Details
 
@@ -147,7 +147,7 @@ Plans:
 
 Plans:
 - [x] 08-01-PLAN.md -- Next.js scaffold, API layer (types/client/hooks), app shell (sidebar/topbar/theme), catalog browser (table/card/filter/pagination)
-- [ ] 08-02-PLAN.md -- Entity detail page (properties/relations/graph tabs), global search (Cmd+K with semantic/structured modes)
+- [x] 08-02-PLAN.md -- Entity detail page (properties/relations/graph tabs), global search (Cmd+K with semantic/structured modes)
 
 ## Progress
 
@@ -164,4 +164,4 @@ Note: Phases 4 and 5 can execute in parallel (both depend on Phase 3, not on eac
 | 5. Kubernetes Connector | 2/2 | Complete   | 2026-03-31 |
 | 6. Knowledge Graph | 2/2 | Complete   | 2026-03-31 |
 | 7. Semantic Search | 1/2 | In Progress|  |
-| 8. Web UI | 1/2 | In Progress|  |
+| 8. Web UI | 2/2 | Complete   | 2026-03-31 |
