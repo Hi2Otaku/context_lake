@@ -5,6 +5,7 @@ export interface EntityResponse {
   title: string;
   owner: string[];
   properties: Record<string, unknown>;
+  conflicts_count: number;
   created_at: string;
   updated_at: string;
 }
