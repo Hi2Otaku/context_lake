@@ -5,9 +5,12 @@ from __future__ import annotations
 import uuid
 
 from neo4j import AsyncDriver
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from context_lake.entities.models import EntityModel
 from context_lake.exceptions import ServiceUnavailable
+from context_lake.graph import queries
 from context_lake.graph.client import Neo4jClient
 
 
@@ -118,3 +121,139 @@ class GraphSyncService:
             "DELETE r"
         )
         await tx.run(query, source_pg_id=source_pg_id, target_pg_id=target_pg_id)
+
+    # ── Query methods ──────────────────────────────────────────────
+
+    async def traverse(
+        self,
+        entity_pg_id: str,
+        depth: int = 3,
+        blueprint_filter: str | None = None,
+        relation_filter: str | None = None,
+    ) -> list[dict]:
+        """Execute multi-hop traversal query."""
+        driver = self._get_driver()
+        async with driver.session() as session:
+            return await session.execute_read(
+                queries.traverse, entity_pg_id, depth,
+                blueprint_filter, relation_filter,
+            )
+
+    async def blast_radius(
+        self,
+        entity_pg_id: str,
+        max_depth: int = 5,
+    ) -> list[dict]:
+        """Execute blast radius query."""
+        driver = self._get_driver()
+        async with driver.session() as session:
+            return await session.execute_read(
+                queries.blast_radius, entity_pg_id, max_depth,
+            )
+
+    # ── Rebuild & health ───────────────────────────────────────────
+
+    async def rebuild(self, db_session: AsyncSession) -> dict:
+        """Full graph rebuild from PostgreSQL.
+
+        1. Load all entities and relations from PostgreSQL
+        2. Clear Neo4j graph
+        3. Batch-insert entities (500 per transaction)
+        4. Batch-insert relations (500 per transaction)
+        Returns: {entities_synced, relations_synced}
+        """
+        from context_lake.relations.models import EntityRelationModel
+
+        driver = self._get_driver()
+
+        # Load from PostgreSQL
+        entities_result = await db_session.execute(select(EntityModel))
+        all_entities = list(entities_result.scalars().all())
+
+        relations_result = await db_session.execute(select(EntityRelationModel))
+        all_relations = list(relations_result.scalars().all())
+
+        # Convert to dicts
+        entity_dicts = [
+            {
+                "pg_id": str(e.id),
+                "title": e.title,
+                "identifier": e.identifier,
+                "blueprint_id": e.blueprint_id,
+                "owner": str(e.owner),
+                "created_at": e.created_at.isoformat() if e.created_at else "",
+                "updated_at": e.updated_at.isoformat() if e.updated_at else "",
+            }
+            for e in all_entities
+        ]
+        relation_dicts = [
+            {
+                "source_pg_id": str(r.source_entity_id),
+                "target_pg_id": str(r.target_entity_id),
+                "relation_id": r.relation_id,
+            }
+            for r in all_relations
+        ]
+
+        # Clear and rebuild
+        BATCH_SIZE = 500
+        async with driver.session() as session:
+            await session.execute_write(queries.clear_graph)
+
+        # Batch entities
+        for i in range(0, len(entity_dicts), BATCH_SIZE):
+            batch = entity_dicts[i : i + BATCH_SIZE]
+            async with driver.session() as session:
+                await session.execute_write(queries.batch_merge_entities, batch)
+
+        # Batch relations
+        for i in range(0, len(relation_dicts), BATCH_SIZE):
+            batch = relation_dicts[i : i + BATCH_SIZE]
+            async with driver.session() as session:
+                await session.execute_write(queries.batch_merge_relations, batch)
+
+        return {
+            "entities_synced": len(entity_dicts),
+            "relations_synced": len(relation_dicts),
+        }
+
+    async def health(self, db_session: AsyncSession) -> dict:
+        """Compare entity/relation counts between PostgreSQL and Neo4j."""
+        from context_lake.relations.models import EntityRelationModel
+
+        # PostgreSQL counts
+        pg_entity_result = await db_session.execute(
+            select(func.count()).select_from(EntityModel)
+        )
+        pg_entity_count = pg_entity_result.scalar() or 0
+
+        pg_relation_result = await db_session.execute(
+            select(func.count()).select_from(EntityRelationModel)
+        )
+        pg_relation_count = pg_relation_result.scalar() or 0
+
+        # Neo4j counts
+        connected = Neo4jClient.is_connected()
+        neo4j_entity_count = 0
+        neo4j_relation_count = 0
+        if connected:
+            driver = self._get_driver()
+            async with driver.session() as session:
+                counts = await session.execute_read(queries.count_graph)
+                neo4j_entity_count = counts["entity_count"]
+                neo4j_relation_count = counts["relation_count"]
+
+        in_sync = (
+            connected
+            and pg_entity_count == neo4j_entity_count
+            and pg_relation_count == neo4j_relation_count
+        )
+
+        return {
+            "neo4j_connected": connected,
+            "pg_entity_count": pg_entity_count,
+            "neo4j_entity_count": neo4j_entity_count,
+            "pg_relation_count": pg_relation_count,
+            "neo4j_relation_count": neo4j_relation_count,
+            "in_sync": in_sync,
+        }
