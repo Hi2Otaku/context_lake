@@ -62,7 +62,7 @@ Plans:
   3. `useDataModelGraph()` hook successfully fetches and caches data from the Phase 11 endpoint
 **Plans**: 1 plan
 Plans:
-- [ ] 11-01-PLAN.md -- Aggregation endpoint with schemas, batch entity counts, and reverse relation filtering
+- [ ] 12-01-PLAN.md -- Types, data hook, /data-model page shell, sidebar nav entry, React Flow + dagre install
 **UI hint**: yes
 
 ### Phase 13: Core Graph Rendering
@@ -77,7 +77,7 @@ Plans:
   5. Graph renders correctly in both dark and light themes using CSS variables
 **Plans**: 1 plan
 Plans:
-- [ ] 11-01-PLAN.md -- Aggregation endpoint with schemas, batch entity counts, and reverse relation filtering
+- [ ] 13-01-PLAN.md -- [To be planned]
 **UI hint**: yes
 
 ### Phase 14: Interactions and Side Panel
@@ -91,7 +91,7 @@ Plans:
   4. User can click a link in the side panel to navigate to the catalog page filtered to the selected blueprint's entities
 **Plans**: 1 plan
 Plans:
-- [ ] 11-01-PLAN.md -- Aggregation endpoint with schemas, batch entity counts, and reverse relation filtering
+- [ ] 14-01-PLAN.md -- [To be planned]
 **UI hint**: yes
 
 ### Phase 15: Polish and Differentiators
@@ -103,7 +103,7 @@ Plans:
   2. A color legend is displayed showing which color maps to which blueprint type, auto-generated from the active palette
 **Plans**: 1 plan
 Plans:
-- [ ] 11-01-PLAN.md -- Aggregation endpoint with schemas, batch entity counts, and reverse relation filtering
+- [ ] 15-01-PLAN.md -- [To be planned]
 **UI hint**: yes
 
 ## Progress
@@ -120,7 +120,7 @@ Plans:
 | 8. Web UI | v1.0 | 2/2 | Complete | 2026-03-31 |
 | 10. Schema Validation Pipeline | v1.1 | 2/2 | Complete | 2026-03-31 |
 | 11. Backend Aggregation Endpoint | v1.2 | 1/1 | Complete   | 2026-03-31 |
-| 12. Frontend Foundation | v1.2 | 0/0 | Not started | - |
+| 12. Frontend Foundation | v1.2 | 0/1 | Not started | - |
 | 13. Core Graph Rendering | v1.2 | 0/0 | Not started | - |
 | 14. Interactions and Side Panel | v1.2 | 0/0 | Not started | - |
 | 15. Polish and Differentiators | v1.2 | 0/0 | Not started | - |
