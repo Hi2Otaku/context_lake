@@ -235,9 +235,9 @@ function LoadedContent({
           </p>
         ) : (
           <div className="space-y-2">
-            {relations.map(([key, rel]) => (
+            {relations.map(([key, rel], idx) => (
               <div
-                key={key}
+                key={`${key}-${idx}`}
                 className="flex items-center justify-between px-3 py-2 rounded-md border"
               >
                 <span className="text-sm">
