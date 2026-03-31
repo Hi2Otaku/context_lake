@@ -42,6 +42,13 @@ class ValidationError(ProblemDetail):
         super().__init__(status=422, title="Validation Error", detail=detail, **kwargs)
 
 
+class ServiceUnavailable(ProblemDetail):
+    """503 Service Unavailable."""
+
+    def __init__(self, detail: str, **kwargs) -> None:
+        super().__init__(status=503, title="Service Unavailable", detail=detail, **kwargs)
+
+
 async def problem_detail_handler(request: Request, exc: ProblemDetail) -> JSONResponse:
     """Convert ProblemDetail exceptions to RFC 7807 JSON responses."""
     body = {

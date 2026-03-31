@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     # Credential encryption
     fernet_key: str = "CHANGE-ME-generate-with-Fernet.generate_key()"
 
+    # Neo4j knowledge graph
+    neo4j_uri: str = "bolt://localhost:7687"
+    neo4j_user: str = "neo4j"
+    neo4j_password: str = "dev_password"
+    neo4j_enabled: bool = True
+
     model_config = SettingsConfigDict(env_file="../.env", env_file_encoding="utf-8")
 
 
