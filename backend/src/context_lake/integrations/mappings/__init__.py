@@ -1,7 +1,8 @@
-"""Default JQ mapping seeder for Git connectors."""
+"""Default JQ mapping seeder for Git and Kubernetes connectors."""
 
 from context_lake.integrations.mappings.github_mappings import GITHUB_MAPPINGS
 from context_lake.integrations.mappings.gitlab_mappings import GITLAB_MAPPINGS
+from context_lake.integrations.mappings.k8s_mappings import K8S_MAPPINGS
 
 
 async def seed_mappings(repo) -> int:
@@ -16,7 +17,11 @@ async def seed_mappings(repo) -> int:
     Skips if default mappings already exist for a connector_type (idempotent).
     """
     count = 0
-    for connector_type, mapping_dict in [("github", GITHUB_MAPPINGS), ("gitlab", GITLAB_MAPPINGS)]:
+    for connector_type, mapping_dict in [
+        ("github", GITHUB_MAPPINGS),
+        ("gitlab", GITLAB_MAPPINGS),
+        ("kubernetes", K8S_MAPPINGS),
+    ]:
         existing = await repo.get_default_mappings(connector_type)
         if existing:
             continue

@@ -16,8 +16,8 @@ from context_lake.integrations.mappings.gitlab_mappings import GITLAB_MAPPINGS
 class TestAllBlueprints:
     """Tests for ALL_BLUEPRINTS list."""
 
-    def test_contains_seven_entries(self):
-        assert len(ALL_BLUEPRINTS) == 7
+    def test_contains_seventeen_entries(self):
+        assert len(ALL_BLUEPRINTS) == 17
 
     def test_each_has_required_keys(self):
         for bp in ALL_BLUEPRINTS:
@@ -39,6 +39,16 @@ class TestAllBlueprints:
             "git-org",
             "github-repository-ext",
             "gitlab-repository-ext",
+            "k8s-namespace",
+            "k8s-node",
+            "k8s-deployment",
+            "k8s-replicaset",
+            "k8s-pod",
+            "k8s-service",
+            "k8s-statefulset",
+            "k8s-daemonset",
+            "k8s-job",
+            "k8s-cronjob",
         }
         assert ids == expected
 
@@ -80,8 +90,8 @@ class TestSeedBlueprints:
 
         result = await seed_blueprints(mock_service)
 
-        assert len(result) == 7
-        assert mock_service.create.call_count == 7
+        assert len(result) == 17
+        assert mock_service.create.call_count == 17
 
     async def test_skips_existing_blueprints(self):
         mock_service = AsyncMock()
