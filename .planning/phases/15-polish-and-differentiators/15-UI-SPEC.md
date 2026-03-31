@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 phase: 15
 phase_name: Polish and Differentiators
 design_system: shadcn/ui v4 (base-nova style, neutral base, oklch)
