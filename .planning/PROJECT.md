@@ -27,7 +27,7 @@ A unified, automatically-synced catalog of all software entities and their relat
 ### Active
 - [ ] Derived Properties — mirror properties and calculation properties (count, avg, sum, min, max)
 - [ ] Schema validation pipeline — syntax validation, relation validation, migration checks, cache invalidation
-- [ ] Kubernetes connector — namespaces, deployments, pods, services, health
+- ✓ Kubernetes connector — namespaces, deployments, pods, services, health — Phase 5
 - [ ] Webhook real-time sync
 - [ ] Entity provenance — track which integration sourced which properties, conflict resolution
 - [ ] Knowledge Graph construction — entities and relations as graph nodes/edges, implicit nodes (temporal, metric)
@@ -89,4 +89,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-30 after Phase 4 completion*
+*Last updated: 2026-03-31 after Phase 5 completion*
