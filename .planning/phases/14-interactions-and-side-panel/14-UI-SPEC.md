@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 phase: 14
 phase_name: Interactions and Side Panel
 design_system: shadcn/ui v4 (base-nova style, neutral base, oklch)
