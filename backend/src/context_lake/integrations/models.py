@@ -38,6 +38,9 @@ class IntegrationConfig(Base):
     credentials_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
     schedule: Mapped[str | None] = mapped_column(String(255), nullable=True)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
+    priority: Mapped[int] = mapped_column(
+        Integer, default=100, server_default="100"
+    )
     sync_state: Mapped[dict] = mapped_column(
         MutableDict.as_mutable(JSONB), nullable=False, default=dict, server_default="{}"
     )
