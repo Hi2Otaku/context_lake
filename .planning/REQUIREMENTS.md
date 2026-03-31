@@ -62,27 +62,27 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| GVIZ-01 | TBD | Pending |
-| GVIZ-02 | TBD | Pending |
-| GVIZ-03 | TBD | Pending |
-| GVIZ-04 | TBD | Pending |
-| SYNC-01 | TBD | Pending |
-| SYNC-02 | TBD | Pending |
-| PROV-01 | TBD | Pending |
-| PROV-02 | TBD | Pending |
-| PROV-03 | TBD | Pending |
-| DERV-01 | TBD | Pending |
-| DERV-02 | TBD | Pending |
-| DERV-03 | TBD | Pending |
-| SCHM-01 | TBD | Pending |
-| SCHM-02 | TBD | Pending |
-| SCHM-03 | TBD | Pending |
+| GVIZ-01 | Phase 13 | Pending |
+| GVIZ-02 | Phase 13 | Pending |
+| GVIZ-03 | Phase 13 | Pending |
+| GVIZ-04 | Phase 13 | Pending |
+| SYNC-01 | Phase 12 | Pending |
+| SYNC-02 | Phase 12 | Pending |
+| PROV-01 | Phase 9 | Pending |
+| PROV-02 | Phase 9 | Pending |
+| PROV-03 | Phase 9 | Pending |
+| DERV-01 | Phase 11 | Pending |
+| DERV-02 | Phase 11 | Pending |
+| DERV-03 | Phase 11 | Pending |
+| SCHM-01 | Phase 10 | Pending |
+| SCHM-02 | Phase 10 | Pending |
+| SCHM-03 | Phase 10 | Pending |
 
 **Coverage:**
 - v1.1 requirements: 15 total
-- Mapped to phases: 0 (pending roadmap)
-- Unmapped: 15
+- Mapped to phases: 15
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-31*
-*Last updated: 2026-03-31*
+*Last updated: 2026-03-31 — traceability updated with phase mappings*
