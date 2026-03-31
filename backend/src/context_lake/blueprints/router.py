@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends, Query, Response
 
+from context_lake.blueprints.schema_validator import SchemaChangeResult
 from context_lake.blueprints.schemas import (
     BlueprintCreate,
     BlueprintResponse,
     BlueprintUpdate,
+    SchemaChangeResponse,
 )
 from context_lake.blueprints.service import BlueprintService, get_blueprint_service
 from context_lake.pagination import PaginatedResponse
@@ -51,14 +53,30 @@ async def list_blueprints(
     )
 
 
-@router.put("/{identifier}", response_model=BlueprintResponse)
+@router.put("/{identifier}", response_model=None)
 async def update_blueprint(
     identifier: str,
     data: BlueprintUpdate,
+    dry_run: bool = Query(False),
     service: BlueprintService = Depends(get_blueprint_service),
 ):
-    """Update a Blueprint. Identifier is immutable (D-04)."""
-    return await service.update(identifier, data)
+    """Update a Blueprint. Identifier is immutable (D-04).
+
+    Use ?dry_run=true to preview schema change impact without applying.
+    """
+    result = await service.update(identifier, data, dry_run=dry_run)
+
+    if isinstance(result, SchemaChangeResult):
+        return SchemaChangeResponse(
+            total_entities=result.total_entities,
+            affected_count=result.affected_count,
+            safe_to_apply=result.safe_to_apply,
+            violations=[
+                impact.model_dump() for impact in result.violations
+            ],
+        )
+
+    return BlueprintResponse.model_validate(result)
 
 
 @router.delete("/{identifier}", status_code=204)

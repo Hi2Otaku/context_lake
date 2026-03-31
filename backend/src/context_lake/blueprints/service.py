@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from context_lake.blueprints.models import BlueprintModel
 from context_lake.blueprints.repository import BlueprintRepository
+from context_lake.blueprints.schema_validator import SchemaChangeResult, SchemaChangeValidator
 from context_lake.blueprints.schemas import (
     BlueprintCreate,
     BlueprintUpdate,
@@ -10,7 +13,9 @@ from context_lake.blueprints.schemas import (
     RelationDefinition,
     SchemaDefinition,
 )
+from context_lake.blueprints.validator import invalidate_validator_cache
 from context_lake.database import get_session
+from context_lake.entities.repository import EntityRepository
 from context_lake.exceptions import Conflict, NotFound, ValidationError
 
 
@@ -21,8 +26,13 @@ class BlueprintService:
     auto-generation, and cascade behavior enforcement.
     """
 
-    def __init__(self, repo: BlueprintRepository) -> None:
+    def __init__(
+        self,
+        repo: BlueprintRepository,
+        entity_repo: EntityRepository | None = None,
+    ) -> None:
         self.repo = repo
+        self.entity_repo = entity_repo
 
     async def create(self, data: BlueprintCreate) -> BlueprintModel:
         """Create a new Blueprint with validation and reverse relation setup."""
@@ -56,21 +66,118 @@ class BlueprintService:
         """List Blueprints with cursor-based pagination."""
         return await self.repo.list(cursor, limit)
 
-    async def update(self, identifier: str, data: BlueprintUpdate) -> BlueprintModel:
-        """Update a Blueprint. Identifier is immutable (D-04)."""
+    async def validate_schema_change(
+        self,
+        identifier: str,
+        new_schema: SchemaDefinition,
+    ) -> SchemaChangeResult | None:
+        """Validate a schema change against existing entities.
+
+        Returns None if the schema hasn't changed.
+        Returns SchemaChangeResult with impact analysis otherwise.
+        """
         existing = await self.repo.get_by_identifier(identifier)
         if not existing:
             raise NotFound(detail=f"Blueprint '{identifier}' not found")
 
+        old_schema = existing.schema_
+        new_schema_dict = new_schema.model_dump()
+
+        # No change -- nothing to validate
+        if old_schema == new_schema_dict:
+            return None
+
+        validator = SchemaChangeValidator(
+            old_schema=old_schema,
+            new_schema=new_schema_dict,
+        )
+
+        # Always run impact analysis against existing entities
+        if self.entity_repo is None:
+            # No entity repo available -- structural check only
+            breaking = validator.detect_breaking_changes()
+            return SchemaChangeResult(
+                total_entities=0,
+                affected_count=0,
+                violations=[],
+                safe_to_apply=not any(v.severity == "error" for v in breaking),
+            )
+
+        entities = await self.entity_repo.list_all_properties(identifier)
+        return validator.analyze_impact(entities)
+
+    async def update(
+        self,
+        identifier: str,
+        data: BlueprintUpdate,
+        dry_run: bool = False,
+    ) -> BlueprintModel | SchemaChangeResult:
+        """Update a Blueprint. Identifier is immutable (D-04).
+
+        When dry_run=True and schema changes are provided, returns a
+        SchemaChangeResult instead of applying the update.
+        """
+        existing = await self.repo.get_by_identifier(identifier)
+        if not existing:
+            raise NotFound(detail=f"Blueprint '{identifier}' not found")
+
+        # Schema validation and impact analysis
         if data.schema_ is not None:
             self._validate_schema(data.schema_)
+
+            change_result = await self.validate_schema_change(identifier, data.schema_)
+
+            if change_result is not None:
+                if dry_run:
+                    return change_result
+
+                if not change_result.safe_to_apply:
+                    violation_msgs = []
+                    for impact in change_result.violations:
+                        for v in impact.violations:
+                            violation_msgs.append(
+                                f"{impact.entity_identifier}: {v.message}"
+                            )
+                    raise ValidationError(
+                        detail=f"Schema change would break {change_result.affected_count} "
+                        f"entities: {'; '.join(violation_msgs[:5])}"
+                    )
+            elif dry_run:
+                # Schema unchanged -- return a no-op result
+                entity_count = 0
+                if self.entity_repo:
+                    entity_count = await self.entity_repo.count_by_blueprint(identifier)
+                return SchemaChangeResult(
+                    total_entities=entity_count,
+                    affected_count=0,
+                    violations=[],
+                    safe_to_apply=True,
+                )
+        elif dry_run:
+            # No schema changes provided in a dry-run request
+            entity_count = 0
+            if self.entity_repo:
+                entity_count = await self.entity_repo.count_by_blueprint(identifier)
+            return SchemaChangeResult(
+                total_entities=entity_count,
+                affected_count=0,
+                violations=[],
+                safe_to_apply=True,
+            )
+
         if data.relations is not None:
             await self._validate_relation_targets(data.relations)
             # Remove old reverse relations, create new ones
             await self._remove_reverse_relations(identifier, existing.relations)
             await self._create_reverse_relations(identifier, data.relations)
 
+        old_schema = existing.schema_
         result = await self.repo.update(identifier, data)
+
+        # Invalidate validator cache for the old schema after successful update
+        if data.schema_ is not None:
+            invalidate_validator_cache(old_schema)
+
         return result
 
     async def delete(self, identifier: str) -> None:
@@ -231,4 +338,4 @@ async def get_blueprint_service(
     session: AsyncSession = Depends(get_session),
 ) -> BlueprintService:
     """FastAPI dependency that provides a BlueprintService instance."""
-    return BlueprintService(BlueprintRepository(session))
+    return BlueprintService(BlueprintRepository(session), EntityRepository(session))
