@@ -40,7 +40,11 @@
   2. When two connectors write the same property, the system applies priority rules (manual > connector, newer > older) and keeps an audit trail of the resolution
   3. On the entity detail page, each property displays a provenance badge showing its source connector and last-updated timestamp
   4. User can see the full audit trail for any property that had conflicting writes
-**Plans**: TBD
+**Plans**: 3 plans
+Plans:
+- [ ] 09-01-PLAN.md — Provenance model, repository, service with conflict resolution, migration
+- [ ] 09-02-PLAN.md — Wire provenance into EntityService/IntegrationService, API endpoints
+- [ ] 09-03-PLAN.md — Frontend provenance badges, history, connector filter on Properties tab
 **UI hint**: yes
 
 ### Phase 10: Schema Validation Pipeline
@@ -99,7 +103,7 @@
 | 6. Knowledge Graph | v1.0 | 2/2 | Complete | 2026-03-31 |
 | 7. Semantic Search | v1.0 | 2/2 | Complete | 2026-03-31 |
 | 8. Web UI | v1.0 | 2/2 | Complete | 2026-03-31 |
-| 9. Entity Provenance | v1.1 | 0/? | Not started | - |
+| 9. Entity Provenance | v1.1 | 0/3 | Planning complete | - |
 | 10. Schema Validation Pipeline | v1.1 | 0/? | Not started | - |
 | 11. Derived Properties | v1.1 | 0/? | Not started | - |
 | 12. Webhook Real-time Sync | v1.1 | 0/? | Not started | - |
