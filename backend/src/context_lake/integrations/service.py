@@ -299,6 +299,10 @@ from context_lake.integrations.connector.github import GitHubConnector  # noqa: 
 
 IntegrationService.register_connector("github", GitHubConnector)
 
+from context_lake.integrations.connector.kubernetes import KubernetesConnector  # noqa: E402
+
+IntegrationService.register_connector("kubernetes", KubernetesConnector)
+
 
 async def get_integration_service(
     session: AsyncSession = Depends(get_session),
