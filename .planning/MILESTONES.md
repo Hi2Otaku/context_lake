@@ -1,5 +1,18 @@
 # Milestones
 
+## v1.2 Redesign GraphUI (Shipped: 2026-03-31)
+
+**Phases completed:** 5 phases, 6 plans, 9 tasks
+
+**Key accomplishments:**
+
+- GET /api/v1/blueprints/graph endpoint with batch GROUP BY entity counts and reverse-relation-filtered edges, backed by 6 integration tests
+- TypeScript data model types, react-query hook for /blueprints/graph, and /data-model page shell with sidebar navigation -- ready for React Flow rendering in Phase 13
+- Commit:
+- 1. [Rule 1 - Bug] TypeScript error on MiniMap nodeColor callback
+
+---
+
 ## v1.0 MVP (Shipped: 2026-03-31)
 
 **Phases completed:** 8 phases, 21 plans, 41 tasks
