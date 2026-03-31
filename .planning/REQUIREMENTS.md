@@ -32,8 +32,8 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Knowledge Graph
 
 - [x] **GRPH-01**: System constructs a Neo4j knowledge graph from all catalog entities and relations
-- [ ] **GRPH-02**: Graph supports multi-hop dependency traversal queries (configurable depth 1-5)
-- [ ] **GRPH-03**: User can run blast radius / impact analysis queries ("what breaks if X goes down?")
+- [x] **GRPH-02**: Graph supports multi-hop dependency traversal queries (configurable depth 1-5)
+- [x] **GRPH-03**: User can run blast radius / impact analysis queries ("what breaks if X goes down?")
 - [x] **GRPH-04**: System maintains consistency between PostgreSQL and Neo4j via event-driven sync
 - [ ] **GRPH-05**: System generates vector embeddings for entity metadata to enable semantic search
 - [ ] **GRPH-06**: User can search entities using natural language queries via semantic similarity
@@ -115,8 +115,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INTG-06 | Phase 3 | Complete |
 | INTG-07 | Phase 3 | Complete |
 | GRPH-01 | Phase 6 | Complete |
-| GRPH-02 | Phase 6 | Pending |
-| GRPH-03 | Phase 6 | Pending |
+| GRPH-02 | Phase 6 | Complete |
+| GRPH-03 | Phase 6 | Complete |
 | GRPH-04 | Phase 6 | Complete |
 | GRPH-05 | Phase 7 | Pending |
 | GRPH-06 | Phase 7 | Pending |
