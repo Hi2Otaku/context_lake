@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -24,6 +25,15 @@ engine = create_async_engine(
 )
 
 async_session_factory = async_sessionmaker(engine, expire_on_commit=False)
+
+
+@event.listens_for(engine.sync_engine, "connect")
+def _register_vector_type(dbapi_connection, connection_record):
+    """Register pgvector type with asyncpg connections."""
+    if hasattr(dbapi_connection, "run_async"):
+        from pgvector.asyncpg import register_vector
+
+        dbapi_connection.run_async(register_vector)
 
 
 async def get_session() -> AsyncGenerator[AsyncSession, None]:

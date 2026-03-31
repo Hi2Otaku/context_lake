@@ -49,7 +49,28 @@ async def lifespan(app: FastAPI):
         except Exception:
             logger.warning("Neo4j unavailable -- graph features disabled", exc_info=True)
 
+    # Load embedding model if enabled (same optional pattern as Neo4j)
+    if settings.embedding_enabled:
+        try:
+            from context_lake.embeddings.client import EmbeddingClient
+
+            EmbeddingClient.load(settings.embedding_model)
+            logger.info("Embedding model loaded: %s", settings.embedding_model)
+        except Exception:
+            logger.warning(
+                "Embedding model unavailable -- semantic search disabled", exc_info=True
+            )
+
     yield
+
+    # Unload embedding model
+    try:
+        from context_lake.embeddings.client import EmbeddingClient as _ec
+
+        _ec.unload()
+    except Exception:
+        pass
+
     # Close Neo4j before engine disposal
     await Neo4jClient.close()
     # Dispose engine on shutdown
