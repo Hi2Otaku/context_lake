@@ -33,7 +33,7 @@ A unified, automatically-synced catalog of all software entities and their relat
 - ✓ Knowledge Graph construction — entities and relations as graph nodes/edges — Phase 6
 - ✓ Multi-hop graph queries — dependency traversal, impact analysis, blast radius — Phase 6
 - ✓ Semantic search — vector embeddings for natural language entity search — Phase 7
-- [ ] Web UI — catalog browser (table/card view), entity detail page, blueprint editor, graph visualization, search
+- ✓ Web UI — catalog browser (table/card view), entity detail page, graph visualization, search — Phase 8
 
 ### Out of Scope
 
@@ -89,4 +89,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-31 after Phase 7 completion*
+*Last updated: 2026-03-31 after Phase 8 completion — all v1 phases complete*
