@@ -23,10 +23,10 @@ Requirements for the blueprint-level data model graph redesign. Port.io Builder 
 
 ### Interactions
 
-- [ ] **INT-01**: User can click a blueprint node to select it with visual highlight
-- [ ] **INT-02**: Side panel shows selected blueprint details (title, icon, description, entity count, properties, relations list)
-- [ ] **INT-03**: User can zoom, pan, and fit-to-view the graph via built-in controls
-- [ ] **INT-04**: User can click through from side panel to filtered catalog view for selected blueprint
+- [x] **INT-01**: User can click a blueprint node to select it with visual highlight
+- [x] **INT-02**: Side panel shows selected blueprint details (title, icon, description, entity count, properties, relations list)
+- [x] **INT-03**: User can zoom, pan, and fit-to-view the graph via built-in controls
+- [x] **INT-04**: User can click through from side panel to filtered catalog view for selected blueprint
 
 ### Polish
 
@@ -64,10 +64,10 @@ Requirements for the blueprint-level data model graph redesign. Port.io Builder 
 | GRAPH-04 | Phase 13 | Complete |
 | GRAPH-05 | Phase 13 | Complete |
 | GRAPH-06 | Phase 13 | Complete |
-| INT-01 | Phase 14 | Pending |
-| INT-02 | Phase 14 | Pending |
-| INT-03 | Phase 14 | Pending |
-| INT-04 | Phase 14 | Pending |
+| INT-01 | Phase 14 | Complete |
+| INT-02 | Phase 14 | Complete |
+| INT-03 | Phase 14 | Complete |
+| INT-04 | Phase 14 | Complete |
 | POL-01 | Phase 15 | Pending |
 | POL-02 | Phase 15 | Pending |
 
