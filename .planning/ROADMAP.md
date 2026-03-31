@@ -48,7 +48,9 @@
   2. Entity counts are batch-computed (single GROUP BY query), not fetched per-blueprint
   3. Reverse relations are filtered out so no duplicate edges appear between the same two blueprints
   4. Response matches a documented Pydantic schema (`DataModelNode`, `DataModelEdge`, `DataModelGraphResponse`)
-**Plans**: TBD
+**Plans**: 1 plan
+Plans:
+- [ ] 11-01-PLAN.md -- Aggregation endpoint with schemas, batch entity counts, and reverse relation filtering
 
 ### Phase 12: Frontend Foundation
 **Goal**: Developers can navigate to /data-model and see a loading/empty state; TypeScript types and data hook are ready for graph components
@@ -58,7 +60,9 @@
   1. User can click "Data Model" in the sidebar navigation and land on the `/data-model` page
   2. Page shows a loading spinner while data is being fetched, and an empty state when no blueprints exist
   3. `useDataModelGraph()` hook successfully fetches and caches data from the Phase 11 endpoint
-**Plans**: TBD
+**Plans**: 1 plan
+Plans:
+- [ ] 11-01-PLAN.md -- Aggregation endpoint with schemas, batch entity counts, and reverse relation filtering
 **UI hint**: yes
 
 ### Phase 13: Core Graph Rendering
@@ -71,7 +75,9 @@
   3. Relations render as directed edges with visible labels showing the relation name and single/many cardinality indicators
   4. Graph layout is stable and hierarchical -- refreshing the page produces the same node positions with no jitter or animation drift
   5. Graph renders correctly in both dark and light themes using CSS variables
-**Plans**: TBD
+**Plans**: 1 plan
+Plans:
+- [ ] 11-01-PLAN.md -- Aggregation endpoint with schemas, batch entity counts, and reverse relation filtering
 **UI hint**: yes
 
 ### Phase 14: Interactions and Side Panel
@@ -83,7 +89,9 @@
   2. A side panel appears showing the selected blueprint's title, icon, description, entity count, properties, and relations list
   3. User can zoom in/out, pan the canvas, and use a fit-to-view button to reset the viewport
   4. User can click a link in the side panel to navigate to the catalog page filtered to the selected blueprint's entities
-**Plans**: TBD
+**Plans**: 1 plan
+Plans:
+- [ ] 11-01-PLAN.md -- Aggregation endpoint with schemas, batch entity counts, and reverse relation filtering
 **UI hint**: yes
 
 ### Phase 15: Polish and Differentiators
@@ -93,7 +101,9 @@
 **Success Criteria** (what must be TRUE):
   1. A minimap is visible in the corner of the graph canvas, showing the user's current viewport position relative to the full graph
   2. A color legend is displayed showing which color maps to which blueprint type, auto-generated from the active palette
-**Plans**: TBD
+**Plans**: 1 plan
+Plans:
+- [ ] 11-01-PLAN.md -- Aggregation endpoint with schemas, batch entity counts, and reverse relation filtering
 **UI hint**: yes
 
 ## Progress
@@ -109,7 +119,7 @@
 | 7. Semantic Search | v1.0 | 2/2 | Complete | 2026-03-31 |
 | 8. Web UI | v1.0 | 2/2 | Complete | 2026-03-31 |
 | 10. Schema Validation Pipeline | v1.1 | 2/2 | Complete | 2026-03-31 |
-| 11. Backend Aggregation Endpoint | v1.2 | 0/0 | Not started | - |
+| 11. Backend Aggregation Endpoint | v1.2 | 0/1 | Planned | - |
 | 12. Frontend Foundation | v1.2 | 0/0 | Not started | - |
 | 13. Core Graph Rendering | v1.2 | 0/0 | Not started | - |
 | 14. Interactions and Side Panel | v1.2 | 0/0 | Not started | - |
