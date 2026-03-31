@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from context_lake.database import get_session
 from context_lake.entities.repository import EntityRepository
 from context_lake.exceptions import Conflict, NotFound, ValidationError
+from context_lake.graph.service import GraphSyncService
 from context_lake.relations.models import EntityRelationModel
 from context_lake.relations.schemas import RelationCreate
 
@@ -17,8 +18,13 @@ from context_lake.relations.schemas import RelationCreate
 class RelationService:
     """Service layer for entity relation CRUD operations."""
 
-    def __init__(self, entity_repo: EntityRepository) -> None:
+    def __init__(
+        self,
+        entity_repo: EntityRepository,
+        graph_sync: GraphSyncService | None = None,
+    ) -> None:
         self.entity_repo = entity_repo
+        self.graph_sync = graph_sync
 
     async def create(
         self, source_entity_id: uuid.UUID, data: RelationCreate
@@ -45,11 +51,16 @@ class RelationService:
             )
 
         try:
-            return await self.entity_repo.create_relation(
+            relation = await self.entity_repo.create_relation(
                 source_entity_id, data.target_entity_id, data.relation_id
             )
         except IntegrityError:
             raise Conflict(detail="Relation already exists")
+        if self.graph_sync:
+            await self.graph_sync.sync_relation(
+                source_entity_id, data.target_entity_id, data.relation_id
+            )
+        return relation
 
     async def list_for_entity(
         self, entity_id: uuid.UUID
@@ -98,11 +109,20 @@ class RelationService:
                 detail=f"Relation '{relation_id}' does not belong to entity '{entity_id}'"
             )
 
+        # Capture relation data before deletion for Neo4j sync
+        source_id = relation.source_entity_id
+        target_id = relation.target_entity_id
+        rel_type = relation.relation_id
         await self.entity_repo.delete_relation(relation_id)
+        if self.graph_sync:
+            await self.graph_sync.delete_relation(source_id, target_id, rel_type)
 
 
 async def get_relation_service(
     session: AsyncSession = Depends(get_session),
 ) -> RelationService:
     """FastAPI dependency that provides a RelationService instance."""
-    return RelationService(EntityRepository(session))
+    from context_lake.graph.client import Neo4jClient
+
+    graph_sync = GraphSyncService() if Neo4jClient.is_connected() else None
+    return RelationService(EntityRepository(session), graph_sync)

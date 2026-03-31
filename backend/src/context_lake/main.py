@@ -36,7 +36,22 @@ async def lifespan(app: FastAPI):
     except Exception:
         logger.warning("Blueprint/mapping seeding failed on startup", exc_info=True)
 
+    # Connect Neo4j if enabled (per D-11: optional, app works without it)
+    from context_lake.config import settings
+    from context_lake.graph.client import Neo4jClient
+
+    if settings.neo4j_enabled:
+        try:
+            await Neo4jClient.connect(
+                settings.neo4j_uri, settings.neo4j_user, settings.neo4j_password
+            )
+            logger.info("Neo4j connected at %s", settings.neo4j_uri)
+        except Exception:
+            logger.warning("Neo4j unavailable -- graph features disabled", exc_info=True)
+
     yield
+    # Close Neo4j before engine disposal
+    await Neo4jClient.close()
     # Dispose engine on shutdown
     await engine.dispose()
 

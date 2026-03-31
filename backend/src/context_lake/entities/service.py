@@ -13,6 +13,7 @@ from context_lake.entities.models import EntityModel
 from context_lake.entities.repository import EntityRepository
 from context_lake.entities.schemas import EntityCreate, EntityUpdate
 from context_lake.exceptions import Conflict, NotFound, ValidationError
+from context_lake.graph.service import GraphSyncService
 
 
 class EntityService:
@@ -28,9 +29,11 @@ class EntityService:
         self,
         entity_repo: EntityRepository,
         blueprint_repo: BlueprintRepository,
+        graph_sync: GraphSyncService | None = None,
     ) -> None:
         self.repo = entity_repo
         self.blueprint_repo = blueprint_repo
+        self.graph_sync = graph_sync
 
     async def _validate_properties(
         self, blueprint_id: str, properties: dict
@@ -72,13 +75,16 @@ class EntityService:
                 detail="Entity must have at least one owner"
             )
 
-        return await self.repo.create(
+        entity = await self.repo.create(
             blueprint_id=blueprint_id,
             identifier=data.identifier,
             title=data.title,
             owner=data.owner,
             properties=validated_properties,
         )
+        if self.graph_sync:
+            await self.graph_sync.sync_entity(entity)
+        return entity
 
     async def get(
         self, blueprint_id: str, identifier: str
@@ -150,7 +156,10 @@ class EntityService:
         if not kwargs:
             return entity
 
-        return await self.repo.update(entity.id, **kwargs)
+        updated_entity = await self.repo.update(entity.id, **kwargs)
+        if self.graph_sync:
+            await self.graph_sync.sync_entity(updated_entity)
+        return updated_entity
 
     async def upsert(
         self, blueprint_id: str, data: EntityCreate
@@ -170,13 +179,16 @@ class EntityService:
                 detail="Entity must have at least one owner"
             )
 
-        return await self.repo.upsert(
+        entity, was_created = await self.repo.upsert(
             blueprint_id=blueprint_id,
             identifier=data.identifier,
             title=data.title,
             owner=data.owner,
             properties=validated_properties,
         )
+        if self.graph_sync:
+            await self.graph_sync.sync_entity(entity)
+        return entity, was_created
 
     async def delete_entity(
         self,
@@ -286,7 +298,11 @@ class EntityService:
             elif on_delete in ("SET_NULL", "DETACH"):
                 await self.repo.delete_relation(rel_row.id)
 
-        # 4. Delete the entity itself
+        # 4. Sync deletion to Neo4j before PostgreSQL delete
+        if self.graph_sync:
+            await self.graph_sync.delete_entity(entity_id)
+
+        # 5. Delete the entity itself
         await self.repo.delete(entity_id)
 
     def _get_on_delete(self, relations: dict, relation_id: str) -> str:
@@ -314,4 +330,7 @@ async def get_entity_service(
     session: AsyncSession = Depends(get_session),
 ) -> EntityService:
     """FastAPI dependency that provides an EntityService instance."""
-    return EntityService(EntityRepository(session), BlueprintRepository(session))
+    from context_lake.graph.client import Neo4jClient
+
+    graph_sync = GraphSyncService() if Neo4jClient.is_connected() else None
+    return EntityService(EntityRepository(session), BlueprintRepository(session), graph_sync)

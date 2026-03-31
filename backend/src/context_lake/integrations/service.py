@@ -41,11 +41,13 @@ class IntegrationService:
         entity_service: EntityService,
         blueprint_repo: BlueprintRepository,
         encryptor: CredentialEncryptor,
+        graph_sync: "GraphSyncService | None" = None,
     ) -> None:
         self.repo = repo
         self.entity_service = entity_service
         self.blueprint_repo = blueprint_repo
         self.encryptor = encryptor
+        self.graph_sync = graph_sync
         self.mapping_engine = MappingEngine()
 
     @classmethod
@@ -336,6 +338,10 @@ class IntegrationService:
                                 target_id=target_entity.id,
                                 relation_name=relation_name,
                             )
+                            if self.graph_sync:
+                                await self.graph_sync.sync_relation(
+                                    source_entity.id, target_entity.id, relation_name
+                                )
                             relations_created += 1
                         except Exception:
                             # Handle duplicate relations (IntegrityError) gracefully
@@ -359,6 +365,10 @@ class IntegrationService:
                                     target_id=ns_entity.id,
                                     relation_name="namespace",
                                 )
+                                if self.graph_sync:
+                                    await self.graph_sync.sync_relation(
+                                        source_entity.id, ns_entity.id, "namespace"
+                                    )
                                 relations_created += 1
                             except Exception:
                                 logger.debug(
@@ -437,10 +447,17 @@ async def get_integration_service(
     session: AsyncSession = Depends(get_session),
 ) -> IntegrationService:
     """FastAPI dependency that provides an IntegrationService instance."""
+    from context_lake.graph.client import Neo4jClient
+    from context_lake.graph.service import GraphSyncService
+
     encryptor = CredentialEncryptor(settings.fernet_key)
+    graph_sync = GraphSyncService() if Neo4jClient.is_connected() else None
     return IntegrationService(
         repo=IntegrationRepository(session),
-        entity_service=EntityService(EntityRepository(session), BlueprintRepository(session)),
+        entity_service=EntityService(
+            EntityRepository(session), BlueprintRepository(session), graph_sync
+        ),
         blueprint_repo=BlueprintRepository(session),
         encryptor=encryptor,
+        graph_sync=graph_sync,
     )
