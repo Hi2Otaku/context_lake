@@ -17,7 +17,7 @@ Requirements for the blueprint-level data model graph redesign. Port.io Builder 
 - [x] **GRAPH-01**: Standalone `/data-model` page accessible from sidebar navigation
 - [x] **GRAPH-02**: Rounded rectangle nodes displaying blueprint icon, title, and entity count badge (React Flow custom nodes)
 - [x] **GRAPH-03**: Color-coded nodes using deterministic palette based on blueprint identifier
-- [ ] **GRAPH-04**: Labeled directed edges showing relation name with single/many cardinality indicators
+- [x] **GRAPH-04**: Labeled directed edges showing relation name with single/many cardinality indicators
 - [x] **GRAPH-05**: Stable deterministic layout via dagre (no force-simulation jitter)
 - [x] **GRAPH-06**: Dark/light theme support using CSS variables (not Canvas color management)
 
@@ -61,7 +61,7 @@ Requirements for the blueprint-level data model graph redesign. Port.io Builder 
 | GRAPH-01 | Phase 12 | Complete |
 | GRAPH-02 | Phase 13 | Complete |
 | GRAPH-03 | Phase 13 | Complete |
-| GRAPH-04 | Phase 13 | Pending |
+| GRAPH-04 | Phase 13 | Complete |
 | GRAPH-05 | Phase 13 | Complete |
 | GRAPH-06 | Phase 13 | Complete |
 | INT-01 | Phase 14 | Pending |

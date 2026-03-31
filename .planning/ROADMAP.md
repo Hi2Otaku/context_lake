@@ -33,7 +33,7 @@
 
 - [x] **Phase 11: Backend Aggregation Endpoint** - Single API endpoint returning blueprint graph data with entity counts and deduplicated relation edges (completed 2026-03-31)
 - [x] **Phase 12: Frontend Foundation** - TypeScript types, data-fetching hook, navigable page shell at /data-model with sidebar entry (completed 2026-03-31)
-- [ ] **Phase 13: Core Graph Rendering** - Blueprint nodes, color-coded palette, dagre layout, labeled edges, and theme support via React Flow
+- [x] **Phase 13: Core Graph Rendering** - Blueprint nodes, color-coded palette, dagre layout, labeled edges, and theme support via React Flow (completed 2026-03-31)
 - [ ] **Phase 14: Interactions and Side Panel** - Click-to-select, blueprint detail panel, zoom/pan controls, and catalog click-through
 - [ ] **Phase 15: Polish and Differentiators** - Minimap and color legend for orientation and visual clarity
 
@@ -78,7 +78,7 @@ Plans:
 **Plans**: 2 plans
 Plans:
 - [x] 13-01-PLAN.md -- Palette utility, dagre layout utility, and BlueprintNode custom component
-- [ ] 13-02-PLAN.md -- DataModelGraph canvas wrapper and page.tsx integration
+- [x] 13-02-PLAN.md -- DataModelGraph canvas wrapper and page.tsx integration
 **UI hint**: yes
 
 ### Phase 14: Interactions and Side Panel
@@ -122,6 +122,6 @@ Plans:
 | 10. Schema Validation Pipeline | v1.1 | 2/2 | Complete | 2026-03-31 |
 | 11. Backend Aggregation Endpoint | v1.2 | 1/1 | Complete   | 2026-03-31 |
 | 12. Frontend Foundation | v1.2 | 1/1 | Complete   | 2026-03-31 |
-| 13. Core Graph Rendering | v1.2 | 1/2 | In Progress|  |
+| 13. Core Graph Rendering | v1.2 | 2/2 | Complete   | 2026-03-31 |
 | 14. Interactions and Side Panel | v1.2 | 0/0 | Not started | - |
 | 15. Polish and Differentiators | v1.2 | 0/0 | Not started | - |
