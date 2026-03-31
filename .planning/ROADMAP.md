@@ -77,7 +77,7 @@ Plans:
   5. Graph renders correctly in both dark and light themes using CSS variables
 **Plans**: 2 plans
 Plans:
-- [ ] 13-01-PLAN.md -- Palette utility, dagre layout utility, and BlueprintNode custom component
+- [x] 13-01-PLAN.md -- Palette utility, dagre layout utility, and BlueprintNode custom component
 - [ ] 13-02-PLAN.md -- DataModelGraph canvas wrapper and page.tsx integration
 **UI hint**: yes
 
@@ -122,6 +122,6 @@ Plans:
 | 10. Schema Validation Pipeline | v1.1 | 2/2 | Complete | 2026-03-31 |
 | 11. Backend Aggregation Endpoint | v1.2 | 1/1 | Complete   | 2026-03-31 |
 | 12. Frontend Foundation | v1.2 | 1/1 | Complete   | 2026-03-31 |
-| 13. Core Graph Rendering | v1.2 | 0/2 | Planning | - |
+| 13. Core Graph Rendering | v1.2 | 1/2 | In Progress|  |
 | 14. Interactions and Side Panel | v1.2 | 0/0 | Not started | - |
 | 15. Polish and Differentiators | v1.2 | 0/0 | Not started | - |

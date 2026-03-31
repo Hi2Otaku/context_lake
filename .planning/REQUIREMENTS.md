@@ -15,11 +15,11 @@ Requirements for the blueprint-level data model graph redesign. Port.io Builder 
 ### Graph Rendering
 
 - [x] **GRAPH-01**: Standalone `/data-model` page accessible from sidebar navigation
-- [ ] **GRAPH-02**: Rounded rectangle nodes displaying blueprint icon, title, and entity count badge (React Flow custom nodes)
-- [ ] **GRAPH-03**: Color-coded nodes using deterministic palette based on blueprint identifier
+- [x] **GRAPH-02**: Rounded rectangle nodes displaying blueprint icon, title, and entity count badge (React Flow custom nodes)
+- [x] **GRAPH-03**: Color-coded nodes using deterministic palette based on blueprint identifier
 - [ ] **GRAPH-04**: Labeled directed edges showing relation name with single/many cardinality indicators
-- [ ] **GRAPH-05**: Stable deterministic layout via dagre (no force-simulation jitter)
-- [ ] **GRAPH-06**: Dark/light theme support using CSS variables (not Canvas color management)
+- [x] **GRAPH-05**: Stable deterministic layout via dagre (no force-simulation jitter)
+- [x] **GRAPH-06**: Dark/light theme support using CSS variables (not Canvas color management)
 
 ### Interactions
 
@@ -59,11 +59,11 @@ Requirements for the blueprint-level data model graph redesign. Port.io Builder 
 | API-01 | Phase 11 | Complete |
 | API-02 | Phase 11 | Complete |
 | GRAPH-01 | Phase 12 | Complete |
-| GRAPH-02 | Phase 13 | Pending |
-| GRAPH-03 | Phase 13 | Pending |
+| GRAPH-02 | Phase 13 | Complete |
+| GRAPH-03 | Phase 13 | Complete |
 | GRAPH-04 | Phase 13 | Pending |
-| GRAPH-05 | Phase 13 | Pending |
-| GRAPH-06 | Phase 13 | Pending |
+| GRAPH-05 | Phase 13 | Complete |
+| GRAPH-06 | Phase 13 | Complete |
 | INT-01 | Phase 14 | Pending |
 | INT-02 | Phase 14 | Pending |
 | INT-03 | Phase 14 | Pending |
