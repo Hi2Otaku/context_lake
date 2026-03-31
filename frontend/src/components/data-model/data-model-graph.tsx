@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState, useCallback, useEffect } from "react";
 import {
   ReactFlow,
   Controls,
@@ -8,11 +8,12 @@ import {
   BackgroundVariant,
   MarkerType,
 } from "@xyflow/react";
-import type { Node, Edge } from "@xyflow/react";
+import type { Node, Edge, NodeMouseHandler } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useTheme } from "next-themes";
 
 import { BlueprintNode } from "./blueprint-node";
+import { BlueprintDetailPanel } from "./blueprint-detail-panel";
 import { getBlueprintColor } from "@/lib/utils/palette";
 import { getLayoutedElements } from "@/lib/utils/layout-dagre";
 import type { DataModelGraphResponse } from "@/lib/types/data-model";
@@ -28,6 +29,25 @@ interface DataModelGraphProps {
 export function DataModelGraph({ data }: DataModelGraphProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
+
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+
+  const handleNodeClick: NodeMouseHandler = useCallback((_event, node) => {
+    setSelectedNodeId(node.id);
+  }, []);
+
+  const handlePaneClick = useCallback(() => {
+    setSelectedNodeId(null);
+  }, []);
+
+  // Escape key to deselect
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedNodeId(null);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const { nodes, edges } = useMemo(() => {
     // Transform API nodes to React Flow nodes
@@ -75,21 +95,45 @@ export function DataModelGraph({ data }: DataModelGraphProps) {
     return getLayoutedElements(rfNodes, rfEdges, "TB");
   }, [data, isDark]);
 
+  // Sync selection state into React Flow nodes to avoid desync
+  const nodesWithSelection = useMemo(
+    () => nodes.map((n) => ({ ...n, selected: n.id === selectedNodeId })),
+    [nodes, selectedNodeId]
+  );
+
+  // Find selected node data for the panel
+  const selectedNode = selectedNodeId
+    ? data.nodes.find((n) => n.identifier === selectedNodeId)
+    : null;
+
   return (
-    <div style={{ width: "100%", height: "100%" }}>
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        fitView
-        fitViewOptions={{ padding: 0.2 }}
-        nodesDraggable={false}
-        nodesConnectable={false}
-        elementsSelectable={true}
-      >
-        <Controls position="bottom-left" />
-        <Background variant={BackgroundVariant.Dots} color="var(--border)" />
-      </ReactFlow>
+    <div className="flex h-full w-full">
+      <div className="relative flex-1 min-w-0">
+        <ReactFlow
+          nodes={nodesWithSelection}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          fitView
+          fitViewOptions={{ padding: 0.2 }}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          elementsSelectable={true}
+          onNodeClick={handleNodeClick}
+          onPaneClick={handlePaneClick}
+        >
+          <Controls position="bottom-left" />
+          <Background variant={BackgroundVariant.Dots} color="var(--border)" />
+        </ReactFlow>
+      </div>
+      {selectedNodeId && selectedNode && (
+        <div className="w-[400px] flex-shrink-0 border-l border-border bg-card motion-safe:transition-all motion-safe:duration-200 overflow-hidden">
+          <BlueprintDetailPanel
+            identifier={selectedNodeId}
+            entityCount={selectedNode.entity_count}
+            onClose={() => setSelectedNodeId(null)}
+          />
+        </div>
+      )}
     </div>
   );
 }
