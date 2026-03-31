@@ -1,0 +1,17 @@
+# Milestones
+
+## v1.0 MVP (Shipped: 2026-03-31)
+
+**Phases completed:** 8 phases, 21 plans, 41 tasks
+
+**Key accomplishments:**
+
+- FastAPI backend with SQLAlchemy 2.0 async models (Blueprint, Entity, EntityRelation), Alembic migrations, Docker Compose PostgreSQL, and shared infrastructure (config, RFC 7807 errors, cursor pagination)
+- Full Blueprint CRUD API with 12 property types, reverse relation auto-generation, cascade behavior, cursor pagination, and 40 passing tests
+- EntityService.delete_entity enforcing all 4 cascade behaviors (RESTRICT/CASCADE/SET_NULL/DETACH) with recursive deletion and circular-graph protection
+- JWT auth with bcrypt password hashing via pwdlib, PyJWT token creation/verification, OAuth2 password flow endpoint, and get_current_user FastAPI dependency protecting all blueprint routes
+- Full entity CRUD service with build_validator_model schema validation, JSONB owner array enforcement, and cursor-paginated listing
+- Entity CRUD and cross-entity search REST endpoints with JWT auth enforcement and full integration test coverage (93 tests passing)
+- Relations REST API with create/list/delete endpoints, fixed Alembic migration chain, and 11 integration tests closing APUI-01
+
+---
