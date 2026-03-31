@@ -32,3 +32,4 @@
 | 6. Knowledge Graph | v1.0 | 2/2 | Complete | 2026-03-31 |
 | 7. Semantic Search | v1.0 | 2/2 | Complete | 2026-03-31 |
 | 8. Web UI | v1.0 | 2/2 | Complete | 2026-03-31 |
+| 10. Schema Validation Pipeline | v1.1 | 1/2 | In Progress | - |
