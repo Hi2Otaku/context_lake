@@ -1,16 +1,16 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.2
-milestone_name: Redesign GraphUI
-status: verifying
-stopped_at: Completed 15-01-PLAN.md
-last_updated: "2026-03-31T16:27:28.909Z"
-last_activity: 2026-03-31
+milestone: v1.3
+milestone_name: Self-Service Portal
+status: defining-requirements
+stopped_at: Milestone v1.3 started
+last_updated: "2026-04-01T00:00:00.000Z"
+last_activity: 2026-04-01
 progress:
-  total_phases: 5
-  completed_phases: 5
-  total_plans: 6
-  completed_plans: 6
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
   percent: 0
 ---
 
@@ -21,26 +21,20 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-31)
 
 **Core value:** A unified, automatically-synced catalog of all software entities and their relationships, queryable as a knowledge graph for impact analysis and dependency understanding.
-**Current focus:** Phase 15 — polish-and-differentiators
+**Current focus:** Defining requirements for v1.3 Self-Service Portal
 
 ## Current Position
 
-Phase: 15
-Plan: Not started
-Status: Phase complete — ready for verification
-Last activity: 2026-03-31
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-04-01
 
 Progress: [░░░░░░░░░░] 0%
 
 ## Phase Overview
 
-| Phase | Status |
-|-------|--------|
-| 11. Backend Aggregation Endpoint | Not started |
-| 12. Frontend Foundation | Not started |
-| 13. Core Graph Rendering | Not started |
-| 14. Interactions and Side Panel | Not started |
-| 15. Polish and Differentiators | Not started |
+Phases not yet defined — pending roadmap creation.
 
 ## Performance Metrics
 
@@ -165,7 +159,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-31T16:18:09.388Z
-Stopped at: Completed 15-01-PLAN.md
+Last session: 2026-04-01
+Stopped at: Milestone v1.3 started, defining requirements
 Resume file: None
-Next action: `/gsd:plan-phase 11`
+Next action: Define requirements and create roadmap
