@@ -1,154 +1,107 @@
 # Domain Pitfalls
 
-**Domain:** Internal Developer Portal / Software Catalog with Knowledge Graph
-**Researched:** 2026-03-30
+**Domain:** Self-service portal UI for Internal Developer Portal (v1.3)
+**Researched:** 2026-04-01
+**Scope:** Adding dashboard, search page, blueprint/entity/integration management UIs to existing catalog app
+
+---
 
 ## Critical Pitfalls
 
-Mistakes that cause rewrites, adoption failure, or major architectural rework.
+Mistakes that cause rewrites, data loss, or security incidents.
 
 ---
 
-### Pitfall 1: Stale Catalog Syndrome — The Silent Adoption Killer
+### Pitfall 1: Dynamic Form State Drift from Blueprint Schema
 
-**What goes wrong:** The catalog data becomes outdated within days or weeks. Developers check the portal once, find incorrect ownership, missing services, or stale metadata, and never return. Adoption stalls below 10% (a pattern observed repeatedly in Backstage deployments outside Spotify).
+**What goes wrong:** The entity creation/edit form is generated from a Blueprint's schema definition at mount time, but the Blueprint can be updated while a user has the form open. The form submits properties that no longer match the current schema -- validation fails server-side, the user loses their work, or worse, stale schema allows invalid data through if client-side validation is the only gate.
 
-**Why it happens:** Over-reliance on manual data entry or YAML-file-based registration. Sync connectors are built as afterthoughts rather than first-class citizens. Initial data load succeeds but incremental sync breaks silently.
+**Why it happens:** Blueprint schemas are mutable at runtime (the core design of Context Lake). The existing `BlueprintResponse.schema.properties` dict drives form generation, but there is no mechanism to detect schema changes between form mount and form submit. React Hook Form or similar captures the schema once and renders fields from it.
 
-**Consequences:** The portal becomes "that thing nobody trusts." Leadership questions the investment. Developers build their own tribal knowledge systems. The knowledge graph is useless because it reflects a months-old reality.
+**Consequences:**
+- Silent data corruption if server validation is lenient
+- Confusing 422 errors with no indication that the schema changed
+- Lost user input on long entity creation forms (especially for blueprints with many properties)
 
 **Prevention:**
-- Build automated sync connectors (GitLab, GitHub, Kubernetes) BEFORE building the catalog UI. Data quality drives adoption, not UI polish.
-- Implement "data freshness" indicators on every entity — show when it was last synced and from which source.
-- Build sync health dashboards from day one: last sync time, error count, entity drift detection.
-- Never require developers to manually register entities that can be auto-discovered.
+- Include `blueprint.updated_at` in the entity creation payload; backend rejects if schema has changed since form was loaded, returning a specific error code (409 Conflict with schema version)
+- On 409, re-fetch the blueprint schema and show a diff of what changed, pre-filling values that still apply
+- Use `@tanstack/react-query`'s `staleTime` conservatively for blueprint queries (30s max) so the sidebar/header can warn "Blueprint was updated" while the form is open
 
-**Detection (warning signs):**
-- Sync jobs fail silently with no alerting
-- Entity counts plateau while actual infrastructure grows
-- Users report incorrect data within first month of launch
+**Detection:** Users reporting "my form submission failed for no reason" or entity properties that don't match the current blueprint schema.
 
-**Phase relevance:** Must be addressed in the Integration/Connector phase. Do NOT ship the catalog UI until at least one connector produces reliable, auto-refreshing data.
+**Phase relevance:** Entity Management UI -- must be solved before dynamic form generation is built.
 
 ---
 
-### Pitfall 2: PostgreSQL-Neo4j Dual Store Consistency Drift
+### Pitfall 2: Credential Exposure in Integration Management UI
 
-**What goes wrong:** Entities exist in PostgreSQL but not in Neo4j (or vice versa). Relationships in the graph become stale or orphaned. The catalog shows one reality, the knowledge graph shows another. Users lose trust in graph query results.
+**What goes wrong:** The integration management UI displays, logs, or caches API tokens, webhook secrets, or service account credentials in the browser. Common paths: credentials returned in API responses and cached by React Query, credentials visible in browser DevTools network tab, credentials stored in localStorage or sessionStorage for "remember" functionality, Next.js Server Actions inadvertently serializing credential values to the client.
 
-**Why it happens:** Traditional ACID transactions cannot span PostgreSQL and Neo4j. Developers underestimate the complexity of eventual consistency between two databases. Failure paths in sync logic are incomplete — the happy path works, but partial failures (Neo4j write succeeds, PostgreSQL commit fails) corrupt state.
+**Why it happens:** The existing `IntegrationConfigResponse` schema already excludes credentials (good), but developers building the edit form naturally want to show "current credential" state -- leading to a "masked credential" endpoint that returns `****` placeholders, which then gets confused with actual CRUD operations. Or the create form stores the typed credential in React state and it persists in React DevTools / memory.
 
-**Consequences:** Graph queries return incorrect blast radius analysis. Impact assessments miss critical dependencies. Orphaned nodes accumulate and degrade Neo4j query performance. Debugging cross-database inconsistencies is extremely time-consuming.
+**Consequences:**
+- Credential theft via XSS, browser extensions, or shoulder surfing
+- Audit compliance failures
+- Integration tokens leaked in error reports (Sentry, LogRocket) that capture component state
 
 **Prevention:**
-- PostgreSQL is the source of truth, always. Neo4j is a read-optimized projection.
-- Use an event-driven sync pattern: all mutations go to PostgreSQL first, then emit events (via an outbox table or CDC) that asynchronously update Neo4j.
-- Build a reconciliation job that periodically compares entity/relationship counts and flags drift.
-- Implement compensating actions (Saga pattern): if the Neo4j write fails, queue it for retry rather than rolling back PostgreSQL.
-- Never allow direct writes to Neo4j — all data flows through PostgreSQL.
+- Credentials are WRITE-ONLY from the UI. Never return them in any API response. Show only "Credential set on [date]" or "Not configured"
+- The edit form for credentials should be a separate "Update Credential" action, not part of the main edit form -- this prevents credential values from living in the same form state as non-sensitive fields
+- Clear credential input values from React state immediately after successful submission (`form.reset()` on the credential field specifically)
+- Never log or serialize form state that includes credential fields to error monitoring
+- Use `autocomplete="off"` and `data-1p-ignore` attributes on credential inputs to prevent password managers from capturing integration tokens
 
-**Detection (warning signs):**
-- Entity counts differ between PostgreSQL and Neo4j
-- Graph queries return entities that no longer exist in the catalog
-- Relationship counts in Neo4j exceed what PostgreSQL relations define
+**Detection:** Search codebase for credential values in API responses, React Query cache keys containing "credential", localStorage writes from integration pages.
 
-**Phase relevance:** Address in the Data Layer phase. The sync mechanism must be designed and tested before any graph query features are built. The reconciliation job should be one of the first operational tools built.
+**Phase relevance:** Integration Management UI -- must be the security design constraint before any integration form work begins.
 
 ---
 
-### Pitfall 3: JSONB Schema Validation Gaps
+### Pitfall 3: N+1 Query Cascade on Dashboard Home Page
 
-**What goes wrong:** Invalid entity data enters PostgreSQL because JSONB has no built-in schema enforcement. A connector pushes an entity with a string where a number is expected. A blueprint change makes existing data invalid. The application layer validates on write but not on migration, import, or direct database operations.
+**What goes wrong:** The dashboard needs entity counts per blueprint, recent activity across all entity types, sync health per integration, and quick-action context. A naive implementation fires one query per blueprint for counts, one query per integration for sync status, one query for recent entities, etc. With 17 blueprint types and multiple integrations, the dashboard page fires 25+ API requests on load.
 
-**Why it happens:** JSONB is schema-flexible by design. Application-level validation is bypass-able (manual SQL, migration scripts, bulk imports). Blueprint schema evolution creates a disconnect between the validation rules and existing stored data.
+**Why it happens:** The existing API is entity-centric (designed for catalog browsing), not dashboard-centric. Each endpoint returns one concern. Developers compose the dashboard from existing hooks (`useBlueprints`, `useEntities` per blueprint, etc.) without realizing the multiplicative effect.
 
-**Consequences:** API returns unexpected data types, crashing UI components. Graph sync breaks because it expects consistent property types. Search indexes produce wrong results. Debugging data corruption across thousands of entities is painful.
+**Consequences:**
+- 2-5 second dashboard load times
+- Request waterfall: `useBlueprints` must resolve before per-blueprint count queries can fire
+- Backend connection pool exhaustion under moderate concurrent users
+- Browser HTTP/2 connection limits hit with many small parallel requests
 
 **Prevention:**
-- Implement validation at the database level using PostgreSQL CHECK constraints or `pg_jsonschema` extension — do NOT rely solely on application-level validation.
-- Store the blueprint version with each entity. When blueprints change, run a migration check that identifies non-conforming entities.
-- Build a "schema compliance" background job that periodically validates all entities against their current blueprint.
-- For bulk imports and connector syncs, validate BEFORE inserting — never trust external data.
-- Treat blueprint schema changes as migrations: require explicit "migrate existing entities" steps.
+- Build a dedicated `/api/v1/dashboard/stats` endpoint that returns all dashboard data in a single query: blueprint counts (one SQL `GROUP BY`), recent activity (one query with `ORDER BY updated_at LIMIT N`), sync health (one query joining integrations + latest sync runs)
+- Use `Promise.all` / parallel `useQueries` for any data that genuinely needs separate endpoints
+- Set aggressive `staleTime` (60s+) for dashboard stats -- they are summaries, not real-time data
+- Avoid per-blueprint count queries; use a single aggregated query
 
-**Detection (warning signs):**
-- API responses contain unexpected `null` values or wrong types
-- Frontend crashes on specific entity detail pages
-- Graph sync errors mentioning type mismatches
+**Detection:** Network tab shows 15+ requests on dashboard load. Dashboard renders in visible "pop-in" stages as queries resolve.
 
-**Phase relevance:** Must be designed into the Blueprint/Schema phase. The validation pipeline should be built and tested before any connector writes data.
+**Phase relevance:** Dashboard -- must design the aggregation API endpoint BEFORE building dashboard components.
 
 ---
 
-### Pitfall 4: GIN Index Performance Trap on JSONB
+### Pitfall 4: Blueprint Editor Allows Schema Changes That Break Existing Entities
 
-**What goes wrong:** Developers create a default GIN index on the entire JSONB column expecting fast queries. Queries using the `->>` operator (the most common one) bypass the GIN index entirely, causing sequential scans on tables with hundreds of thousands of entities. Performance degrades silently as data grows.
+**What goes wrong:** The blueprint editor UI lets admins add required properties, change property types, or remove properties without showing the impact on existing entities. After saving, existing entities fail validation, search breaks for affected entities, and the catalog shows errors.
 
-**Why it happens:** PostgreSQL's JSONB GIN indexes only support containment operators (`@>`, `?`, `?|`, `?&`). The `->>` text extraction operator, which is what most developers naturally reach for (e.g., `WHERE properties->>'language' = 'Python'`), cannot use GIN indexes. The query planner has no statistics for JSONB internals, so it makes poor decisions.
+**Why it happens:** The backend already has a schema change dry-run endpoint (`SchemaChangeResponse` exists with `total_entities`, `affected_count`, `safe_to_apply`, and `violations` fields), but the UI doesn't surface it. The blueprint edit form treats schema changes like simple field edits -- save and done.
 
-**Consequences:** Catalog listing pages slow to multi-second load times at a few thousand entities. Search becomes unusable. Developers blame PostgreSQL and consider migrating to a different database when the fix is straightforward.
-
-**Prevention:**
-- Do NOT create a blanket GIN index on the properties JSONB column.
-- Create expression B-tree indexes on frequently queried keys: `CREATE INDEX idx_entity_language ON entities ((properties->>'language'))`.
-- Use containment queries (`WHERE properties @> '{"language": "Python"}'`) with `jsonb_path_ops` GIN operator class when you need flexible querying — this is 5x faster than the default `jsonb_ops` class.
-- Run `EXPLAIN (ANALYZE, BUFFERS)` on every query pattern during development. Make this a code review requirement.
-- Extract high-cardinality, frequently-filtered properties into dedicated columns (hybrid approach). Blueprint identifier, entity type, and status should be first-class columns, not buried in JSONB.
-
-**Detection (warning signs):**
-- `EXPLAIN` shows sequential scans on entity tables
-- Query times increase linearly with row count
-- GIN index size grows disproportionately large relative to data
-
-**Phase relevance:** Address in the Data Layer phase when designing the entity storage schema. Must be validated with realistic data volumes (10K+ entities) before considering the schema "done."
-
----
-
-### Pitfall 5: JQ Mapping Expressions Become Unmaintainable
-
-**What goes wrong:** Integration mappings start simple (`.name`, `.id`) but grow into multi-line JQ expressions with nested conditionals, array manipulations, `reduce` operations, and error handling. Nobody can debug them. A small change to the source API breaks mappings silently. When a connector sync fails, the error message is "jq: error (at <stdin>:0): null is not iterable" with no context about which mapping or which source field caused it.
-
-**Why it happens:** JQ is a pure-functional concatenative language that looks deceptively simple. Its implicit output flattening, branching semantics, and `reduce` gotchas catch even experienced users. There is no IDE support, no type checking, and minimal debugging capability. Error messages reference stream positions, not field names.
-
-**Consequences:** Only the original author can modify mappings. Connector maintenance becomes a bottleneck. Failed syncs produce cryptic errors that take hours to diagnose. Organizations avoid writing new connectors because the mapping layer is intimidating.
+**Consequences:**
+- Hundreds of entities become invalid after a schema change
+- Cascading failures: Neo4j graph nodes reference properties that no longer exist in the schema
+- Users lose trust in the portal when their entities suddenly show errors
 
 **Prevention:**
-- Limit JQ expression complexity: if a mapping needs more than a single-line expression, decompose it into named intermediate steps or handle the transformation in Python code instead.
-- Build a JQ sandbox/testing UI where users can paste sample source data and see the transformation result live, with clear error highlighting.
-- Wrap JQ execution with context-aware error handling: catch JQ errors and annotate them with the mapping name, entity type, and source field path.
-- Store sample payloads alongside each mapping for regression testing. When source APIs change, tests break before production does.
-- Validate mapping outputs against the target blueprint schema before persisting — catch type mismatches at the mapping layer, not at storage time.
+- The blueprint editor MUST call the dry-run endpoint before allowing save, displaying affected entity count and specific violations
+- For breaking changes (type change, new required property without default), show a confirmation dialog with the impact count: "This change will affect 342 entities. 15 entities will fail validation."
+- Implement a "migration" step for adding required properties: require a default value that will be applied to existing entities
+- Property removal should be soft (mark as deprecated, hide from forms) before hard delete
 
-**Detection (warning signs):**
-- JQ expressions exceeding 3 lines or containing `reduce`/`group_by`
-- Connector sync failures with opaque JQ error messages
-- Team members avoiding mapping modifications
+**Detection:** Backend logs showing bulk validation failures after blueprint updates. Entity list pages showing error badges.
 
-**Phase relevance:** Address in the Integration/Connector phase. The JQ execution wrapper with enhanced error reporting should be built before any production connectors.
-
----
-
-### Pitfall 6: Knowledge Graph Supernode Bottleneck
-
-**What goes wrong:** Certain entity types (e.g., a "Production" environment node, a "Platform" team node, or a "Kubernetes" cluster node) accumulate thousands of relationships. Any graph traversal that touches these nodes explodes in cost. A "blast radius" query that should take milliseconds takes 30+ seconds because it traverses through a supernode.
-
-**Why it happens:** The graph model naively connects all entities to shared resources without intermediate categorization. In an IDP context, this is almost guaranteed: one Kubernetes cluster may host hundreds of services, one team may own dozens of components, one environment connects to everything.
-
-**Consequences:** Graph queries become unusable for the most valuable use cases (impact analysis, dependency traversal). Users avoid the knowledge graph. The core differentiator of the product fails to deliver.
-
-**Prevention:**
-- Model with intermediate nodes from day one: instead of `Service -[:DEPLOYED_TO]-> Cluster`, use `Service -[:DEPLOYED_TO]-> Namespace -[:IN_CLUSTER]-> Cluster`.
-- Set relationship degree thresholds: if a node exceeds 500 relationships of the same type, the model needs redesign.
-- Use relationship type specificity: instead of generic `RELATES_TO`, use typed relationships (`OWNS`, `DEPLOYS_TO`, `DEPENDS_ON`) so traversals can filter at the relationship level.
-- For common queries (blast radius, dependency chain), pre-compute results or use materialized subgraphs rather than real-time traversal.
-- Profile queries with `EXPLAIN` and `PROFILE` in Cypher during development.
-
-**Detection (warning signs):**
-- Any single node with 500+ relationships of the same type
-- Graph queries taking more than 2 seconds
-- `PROFILE` showing AllNodesScan or full relationship expansion
-
-**Phase relevance:** Address in the Knowledge Graph phase. The graph model should be designed with known supernode candidates identified upfront (environments, clusters, teams, organizations).
+**Phase relevance:** Blueprint Management UI -- the dry-run integration is non-negotiable for the editor.
 
 ---
 
@@ -156,120 +109,126 @@ Mistakes that cause rewrites, adoption failure, or major architectural rework.
 
 ---
 
-### Pitfall 7: Blueprint Evolution Without Migration Strategy
+### Pitfall 5: Dynamic Form Generation Ignores Property Type Edge Cases
 
-**What goes wrong:** Blueprints (dynamic schemas) are created and modified freely. Adding a required property to a blueprint instantly invalidates all existing entities. Removing a property orphans data in JSONB that still occupies storage and confuses search. Renaming a property loses historical data.
+**What goes wrong:** The form generator maps `PropertyType` to React components (string -> input, number -> number input, boolean -> checkbox) but handles `array`, `object`, and format variants (`url`, `email`, `datetime`, `markdown`, `user`, `team`) poorly or not at all. The existing `PropertyType` enum has 5 types, `PropertyFormat` has 6 formats -- that is 30 potential type+format combinations, most of which get a plain text input by default.
 
 **Prevention:**
-- Treat blueprint changes like database migrations: require explicit migration plans for breaking changes.
-- Distinguish between additive changes (new optional property — safe) and breaking changes (new required property, type change, removal — requires migration).
-- Implement a "blueprint version" field on entities. Allow old entities to coexist with new schema until migrated.
-- Build a "migration dry-run" that reports how many entities would be affected by a blueprint change before applying it.
+- Build a component registry mapping `(type, format)` tuples to specific form components BEFORE building individual components. The registry pattern prevents ad-hoc if/else chains
+- `array` type needs `useFieldArray` from React Hook Form -- not a simple input. Decide upfront: is it a tag input, a repeatable group, or a JSON editor?
+- `object` type is the hardest -- recursive form generation or a JSON editor. Start with a JSON editor (Monaco/CodeMirror) and add structured sub-forms later
+- `enum` properties should render as select/radio, not free text
+- `markdown` format needs a markdown editor component (not a plain textarea)
+- `user` and `team` formats need entity-reference pickers that search the catalog, not free text
 
-**Detection (warning signs):**
-- Entities failing validation after a blueprint update
-- Users complaining about "missing" data after schema changes
-- Increasing number of `null` properties across entities
+**Detection:** Users entering free text into fields that should be constrained. Entity properties stored as strings when they should be structured.
 
-**Phase relevance:** Blueprint/Schema phase. Migration tooling should exist before blueprints are exposed to users.
+**Phase relevance:** Entity Management UI -- design the component registry in the first iteration, then build individual components incrementally.
 
 ---
 
-### Pitfall 8: Connector Error Handling Swallows Failures
+### Pitfall 6: Search Page Combines Structured and Semantic Modes Badly
 
-**What goes wrong:** A connector fails to fetch data from GitLab (rate limit, network timeout, auth token expired). The error is logged but the sync reports "success" because it synced the entities it could reach. The catalog silently loses entities or shows stale data for the entities that failed to sync.
+**What goes wrong:** The search page offers both structured search (ILIKE filters) and semantic search (vector similarity) but the UX for switching between them is confusing. Filters applied in structured mode don't carry over to semantic mode. Results look different (structured returns paginated `EntityResponse`, semantic returns `SemanticSearchResult` with scores). Users don't understand why the same query returns different results in different modes.
+
+**Why it happens:** The existing API has two separate endpoints (`/entities/search` and `/entities/semantic-search`) with different request/response shapes (`SearchRequest` vs `SemanticSearchRequest`). The temptation is to build two separate search UIs behind a toggle.
 
 **Prevention:**
-- Define sync outcomes explicitly: FULL_SUCCESS, PARTIAL_SUCCESS, FAILURE. Never report PARTIAL_SUCCESS as SUCCESS.
-- Track expected entity counts from the source and compare with actual synced counts. Flag large discrepancies.
-- Implement per-entity sync status: track last successful sync time per entity, not just per connector run.
-- Build dead-letter queues for failed entity syncs — retry individually rather than re-running the entire sync.
-- Alert on auth token expiration BEFORE it happens (check token expiry timestamps proactively).
+- Default to structured search for filter-heavy workflows, semantic for natural language queries. Auto-detect: if the query contains filter syntax or is very short, use structured; if it reads like a sentence, use semantic
+- Unify the results display: both modes should render the same entity card/row component. Semantic results can show a relevance score badge, but the layout should be identical
+- Faceted filters should work in BOTH modes -- semantic search results can be post-filtered by blueprint type, owner, etc. client-side or via a combined backend endpoint
+- Do NOT show two separate result lists side by side -- pick one mode and show those results
+- URL-encode search state (`?q=...&mode=structured&blueprint=...`) so searches are shareable and back-button works
 
-**Detection (warning signs):**
-- Entity counts drop after a sync run
-- Connector logs show warnings but sync status shows success
-- Sporadic "entity not found" errors in the API
+**Detection:** Users always using one mode and never the other. Support requests about "search doesn't find X" because they were in the wrong mode.
 
-**Phase relevance:** Integration/Connector phase. Error handling contracts must be defined in the base connector class.
+**Phase relevance:** Search Page -- design the unified search experience before building the page.
 
 ---
 
-### Pitfall 9: Graph Model Treats Relationships as Second-Class
+### Pitfall 7: Form Validation Mismatch Between Client and Server
 
-**What goes wrong:** The graph is built by dumping entities as nodes and drawing edges between them based on foreign-key-style references. Relationships carry no properties, no timestamps, no provenance. The graph becomes a relational database with extra steps rather than a proper knowledge graph.
+**What goes wrong:** Dynamic forms implement validation from the blueprint schema on the client but don't match server-side validation exactly, or vice versa. Client says valid, server rejects. Or client is too strict (blocking valid inputs) because it interprets the schema differently than the backend Pydantic validators.
+
+**Why it happens:** The backend uses Pydantic `PropertyDefinition` with `type`, `format`, `enum`, and the `SchemaDefinition.required` list. The frontend must generate equivalent Zod/Yup schemas at runtime. Subtle divergences accumulate: the backend accepts empty strings, the frontend blocks them; the backend coerces `"123"` to a number, the frontend does not.
 
 **Prevention:**
-- Model relationships with properties: `DEPENDS_ON` should carry `since`, `confidence`, `source` (which connector discovered it), `strength`.
-- Use intermediate nodes for complex relationships: instead of `Service -[:USES {config: "..."}]-> Database`, model `Service -[:CONNECTS_VIA]-> Connection -[:TARGETS]-> Database` when connections have their own lifecycle.
-- Store temporal data on relationships: when was this relationship discovered, when was it last confirmed, has it been removed from the source?
-- Distinguish between declared relationships (from blueprints) and discovered relationships (from connectors).
+- Server-side validation is the source of truth. Client-side validation is a UX optimization, not a security measure
+- Derive client-side validation rules from the same blueprint schema the server uses. The `required` array and `PropertyDefinition` constraints (type, format, enum) must map to Zod schemas generated at runtime
+- For `format` variants (url, email, datetime), use the same regex patterns on both sides. Define them once and share
+- Always handle server-side 422 errors gracefully: parse the `detail` response and map violations back to specific form fields
+- Test with edge cases: empty strings vs null, 0 vs false, empty arrays vs missing property
 
-**Detection (warning signs):**
-- All relationships are bare (no properties)
-- Cannot answer "when did this dependency appear?" or "which connector discovered this?"
-- Graph queries return technically correct but contextually useless results
+**Detection:** Users can submit forms that the server rejects, or forms block valid inputs that the API would accept.
 
-**Phase relevance:** Knowledge Graph phase. Relationship model design should happen before the first graph data is written.
+**Phase relevance:** Entity Management UI -- must be addressed alongside Pitfall 5 (form generation).
 
 ---
 
-### Pitfall 10: Catalog UI Information Overload
+### Pitfall 8: Integration Run History Table Becomes a Performance Bottleneck
 
-**What goes wrong:** The catalog browser shows every property of every entity in dense table views. Entity detail pages display 30+ fields with no hierarchy. The graph visualization renders hundreds of nodes as an unreadable hairball. Developers cannot find what they need and abandon the portal.
+**What goes wrong:** The sync run history table loads all historical runs for an integration, with no pagination or time-window filtering. With integrations running every 15 minutes, each integration accumulates thousands of run records within weeks. The table query slows down, the UI becomes sluggish, and the page takes seconds to load.
 
 **Prevention:**
-- Design entity views with progressive disclosure: summary (3-5 key properties) -> detail -> raw data. Never show everything at once.
-- Let blueprints define which properties are "primary" (shown in listings) vs. "detail" (shown on entity pages) vs. "advanced" (collapsed by default).
-- For graph visualization, limit default render to 2 hops and the immediate neighborhood. Provide expand-on-click rather than rendering the full graph.
-- Build the search experience first: if developers can find what they need in 2 seconds, they will use the portal. Catalog browsing is a fallback.
-- Show data provenance inline: "Last synced from GitLab 2 hours ago" builds trust.
+- Paginate sync run history from day one. Default to showing the last 20 runs with cursor-based pagination
+- Add a time-range filter (last 24h, last 7d, last 30d) that becomes the primary navigation pattern
+- Backend: ensure `sync_runs` table has an index on `(integration_id, created_at DESC)`
+- For the "current sync status" indicator on the integration card, use a separate lightweight query (or include `latest_run` in the `IntegrationConfigResponse`) instead of querying the full history
 
-**Detection (warning signs):**
-- Entity listing pages show more than 8 columns
-- Graph visualization takes more than 3 seconds to render
-- Users use browser Ctrl+F instead of the portal's search
+**Detection:** Integration management page load time increasing over weeks of operation.
 
-**Phase relevance:** Web UI phase. UX wireframes should be validated against real entity data (not lorem ipsum) before building.
+**Phase relevance:** Integration Management UI -- design pagination into the sync run API from the start.
 
 ---
 
-### Pitfall 11: Webhook Delivery Guarantees and Ordering
+### Pitfall 9: Relation Editor in Blueprint Form Creates Circular Dependencies
 
-**What goes wrong:** Webhooks from GitHub/GitLab arrive out of order, are delivered multiple times, or are lost entirely. A "repository deleted" webhook arrives before the "repository created" webhook. The connector creates a ghost entity. Duplicate webhooks create duplicate entities or trigger redundant processing.
+**What goes wrong:** The blueprint editor allows creating relations between blueprints, but doesn't prevent circular relation chains (A -> B -> C -> A) with `on_delete: CASCADE`. This creates infinite loops in cascade deletion. Self-referential relations (blueprint points to itself) ARE valid (e.g., "service depends-on service") but `on_delete: CASCADE` on self-referential relations causes recursive deletion of the entire chain.
 
 **Prevention:**
-- Implement idempotent webhook processing: use source event IDs to deduplicate. Never process the same event twice.
-- Do not rely solely on webhooks for data integrity — always pair with periodic full sync (reconciliation).
-- Handle out-of-order events by comparing timestamps: if the incoming event is older than the last processed event for that entity, skip it.
-- Use a webhook ingestion queue (even a simple database table) rather than processing webhooks synchronously. This prevents data loss if processing fails.
-- Validate webhook signatures to prevent spoofed events.
+- Before saving a new relation, validate on the backend that it doesn't create a circular dependency in the `on_delete: CASCADE` chain
+- Self-referential relations with `on_delete: CASCADE` should be blocked or require explicit confirmation
+- The relation editor UI should show a mini dependency graph preview so users can see the impact of adding a relation
+- Default `on_delete` to `RESTRICT` (which the backend already does) and make `CASCADE` require explicit opt-in with a warning in the UI
 
-**Detection (warning signs):**
-- Duplicate entities appearing in the catalog
-- Entities that were deleted in the source still present in the catalog
-- Webhook processing errors during high-activity periods
+**Detection:** Cascade deletion errors, stack overflow in recursive relation resolution, or entities that can never be deleted.
 
-**Phase relevance:** Integration/Connector phase. Webhook infrastructure should be tested with chaos scenarios (duplicate delivery, out-of-order, delayed) before going live.
+**Phase relevance:** Blueprint Management UI -- relation editor must include cycle detection.
 
 ---
 
-### Pitfall 12: Entity Provenance Conflicts Across Connectors
+### Pitfall 10: Optimistic Updates Cause Ghost State on Mutation Failures
 
-**What goes wrong:** Multiple connectors sync data about the same entity (e.g., GitHub provides the repo, Kubernetes provides deployment status, and a manually registered entry provides ownership). When connectors disagree on a property value, the last-write-wins strategy produces flickering data — the value changes every sync cycle depending on which connector runs last.
+**What goes wrong:** The UI uses React Query's optimistic updates for entity/blueprint mutations (update the cache immediately, roll back on error). When a mutation fails (network error, validation error, concurrent modification), the UI briefly shows the updated state, then reverts -- causing a confusing flash. Worse, if the rollback logic has bugs, the cache ends up in an inconsistent state showing data that doesn't exist on the server.
 
 **Prevention:**
-- Define a property-level provenance model: each property tracks which source set it and when.
-- Implement priority rules per property per source: e.g., "team ownership comes from GitLab CODEOWNERS, not Kubernetes labels."
-- Allow manual overrides that are explicitly protected from connector overwrites (a "pinned" flag).
-- Display provenance in the UI: "Owner: Platform Team (source: GitLab, last synced 1h ago)" builds transparency and trust.
+- Do NOT use optimistic updates for create operations (entity create, blueprint create). The server assigns IDs and timestamps -- optimistic creates require guessing these
+- For updates, prefer `invalidateQueries` over optimistic updates unless the latency is genuinely unacceptable (it rarely is for admin UIs)
+- If optimistic updates are used, always implement `onError` rollback AND `onSettled` invalidation as a safety net
+- Show a loading indicator on the save button rather than optimistically updating the page content -- admin UIs prioritize correctness over speed
 
-**Detection (warning signs):**
-- Property values oscillating between two values across sync runs
-- Users complaining that their manual edits keep getting overwritten
-- Ownership or status fields showing incorrect data after sync
+**Detection:** Stale data appearing in entity lists after failed mutations. Users reporting "I saved but it didn't stick."
 
-**Phase relevance:** Integration/Connector phase. Provenance model must be designed into the entity storage schema, not bolted on later.
+**Phase relevance:** All management UIs -- establish the mutation pattern early (first phase of UI work).
+
+---
+
+### Pitfall 11: Faceted Search with Too Many Dynamic Filters
+
+**What goes wrong:** The search page generates faceted filters from ALL blueprint properties across ALL blueprint types. With 17 blueprints and varying property schemas, the filter sidebar becomes an overwhelming wall of 50+ filter options. Most filters are irrelevant to any given search context.
+
+**Why it happens:** The dynamic schema means filters cannot be hardcoded -- they must be generated from blueprint schemas. Without scoping, every property becomes a potential filter.
+
+**Prevention:**
+- Scope filters to the currently selected blueprint type. No blueprint selected = show only common filters (owner, created_at, updated_at)
+- Limit visible facets to 5-7 per context, with a "More filters" expansion
+- Prioritize filters by usage: frequently applied filters appear first
+- Update filter counts asynchronously after each filter application so users see how many results each filter value produces
+- Response times for filter updates must stay under 200ms -- pre-compute counts if needed
+
+**Detection:** Users ignoring the filter sidebar entirely. Filter panel taking up more screen space than search results.
+
+**Phase relevance:** Search Page -- filter scoping must be designed before the filter UI is built.
 
 ---
 
@@ -277,43 +236,68 @@ Mistakes that cause rewrites, adoption failure, or major architectural rework.
 
 ---
 
-### Pitfall 13: Neo4j Memory Configuration Defaults Are Wrong
+### Pitfall 12: URL State Not Preserved for Filters and Pagination
 
-**What goes wrong:** Neo4j is deployed with default memory settings. The page cache is too small for the graph, causing disk I/O on every traversal. The heap is undersized, causing GC pauses during complex queries.
+**What goes wrong:** Users apply filters on the search page or navigate to page 3 of an entity list, then share the URL or use the back button. The page reloads with default state because filter/pagination state lives only in React state, not in the URL.
 
 **Prevention:**
-- Use `neo4j-admin server memory-recommendation` to size heap and page cache based on actual data volume.
-- Page cache should be large enough to hold the entire graph in memory for an IDP-scale deployment (typically a few GB).
-- Monitor GC pause times and page cache hit ratios from day one.
+- Store search query, active filters, pagination cursor, sort order, and view mode (table/card) in URL search params from the start using `useSearchParams` (Next.js) or a URL state management library like `nuqs`
+- This is a "build it right the first time" concern -- retrofitting URL state onto an existing page with local state is painful and bug-prone
 
-**Phase relevance:** Infrastructure/deployment phase.
+**Phase relevance:** Search Page, all list pages -- implement URL state synchronization in the first iteration.
 
 ---
 
-### Pitfall 14: Overengineering Derived Properties
+### Pitfall 13: Blueprint Property Editor Loses Unsaved Changes on Navigation
 
-**What goes wrong:** Derived/calculated properties (count of dependencies, average uptime, etc.) are computed on every read. With complex blueprints referencing other blueprints, a single entity detail page triggers dozens of cascading queries.
+**What goes wrong:** A user is editing a blueprint's schema (adding properties, editing relations), accidentally clicks a sidebar link, and loses all changes. No "unsaved changes" warning, no autosave.
 
 **Prevention:**
-- Compute derived properties asynchronously and cache them. Update on entity change events, not on read.
-- Set clear limits: derived properties can reference immediate relations only (one hop), not transitive relations.
-- Include a "computed at" timestamp so users know how fresh the derived value is.
+- Implement `beforeunload` event handler and Next.js route change interception for pages with dirty form state
+- Consider auto-saving drafts to `sessionStorage` for the blueprint editor (it has the most complex form state)
+- Show a visual "unsaved changes" indicator (dot on the save button, banner) so users know their state
 
-**Phase relevance:** Blueprint/Schema phase. Derived property computation strategy should be designed before implementation.
+**Phase relevance:** Blueprint Management UI.
 
 ---
 
-### Pitfall 15: Ignoring Connector Rate Limits
+### Pitfall 14: Dashboard Polling Interval Too Aggressive
 
-**What goes wrong:** A full sync of a GitHub organization with 500+ repos hits API rate limits within minutes. The connector either crashes or silently skips remaining entities.
+**What goes wrong:** The dashboard polls for updated stats every 5 seconds "for real-time feel." This generates unnecessary backend load, and the stats (entity counts, sync health) don't actually change that frequently. With 50 concurrent dashboard viewers, the backend handles 600 extra requests per minute for data that changes once every few minutes.
 
 **Prevention:**
-- Implement adaptive rate limiting: read `X-RateLimit-Remaining` headers and throttle proactively.
-- Use conditional requests (ETags, `If-Modified-Since`) to reduce API calls during incremental sync.
-- Cache API responses with appropriate TTLs.
-- Implement exponential backoff with jitter on 429 responses.
+- Dashboard stats: `refetchInterval: 60000` (60 seconds) is sufficient. Sync status: 30 seconds max
+- Use SSE (Server-Sent Events) for sync status if true real-time is needed -- FastAPI already supports SSE via `StreamingResponse`
+- Never poll more frequently than the data actually changes
+- Set `staleTime` equal to or slightly less than `refetchInterval` to prevent unnecessary refetches on component remount
 
-**Phase relevance:** Integration/Connector phase. Rate limit handling should be in the base connector class.
+**Phase relevance:** Dashboard.
+
+---
+
+### Pitfall 15: Modal Dialogs for Everything Instead of Inline Editing or Dedicated Pages
+
+**What goes wrong:** Every create/edit action opens a modal dialog. Modals stack when creating an entity that requires creating a relation that requires looking up a target entity. The user gets lost in nested modals.
+
+**Prevention:**
+- Use modals only for simple confirmations (delete, trigger sync) and quick actions
+- Entity and blueprint create/edit should be dedicated pages with full-screen forms, not modals
+- Relation assignment should use a command palette / combobox pattern (like the existing Cmd+K search), not a modal with a nested entity picker
+
+**Phase relevance:** All management UIs -- establish the navigation pattern early.
+
+---
+
+### Pitfall 16: Entity Owner Field Treated as Free Text
+
+**What goes wrong:** The entity `owner` field is `list[str]` -- the form renders a free text input where users type arbitrary strings. There's no validation that owners are real users, no autocomplete from existing users, and no way to find "all entities owned by me."
+
+**Prevention:**
+- Build an owner picker component that autocompletes from the user list (or a combined user+team search)
+- At minimum, provide autocomplete suggestions from previously used owner values
+- The `user` and `team` format types in `PropertyFormat` should inform the component rendering for owner-like fields
+
+**Phase relevance:** Entity Management UI.
 
 ---
 
@@ -321,40 +305,38 @@ Mistakes that cause rewrites, adoption failure, or major architectural rework.
 
 | Phase Topic | Likely Pitfall | Mitigation |
 |-------------|---------------|------------|
-| Blueprint/Schema Design | Schema evolution breaks existing entities (Pitfall 7) | Build migration tooling alongside blueprint CRUD |
-| Data Layer (PostgreSQL + Neo4j) | JSONB index misuse causes slow queries (Pitfall 4) | Test with 10K+ entities; use expression indexes |
-| Data Layer (PostgreSQL + Neo4j) | Dual store consistency drift (Pitfall 2) | Event-driven sync with reconciliation job |
-| Data Layer (PostgreSQL + Neo4j) | JSONB validation gaps (Pitfall 3) | Database-level constraints + periodic compliance checks |
-| Integration/Connector | Stale data kills adoption (Pitfall 1) | Automated sync before manual UI; freshness indicators |
-| Integration/Connector | Error handling swallows failures (Pitfall 8) | Explicit sync outcome states; per-entity tracking |
-| Integration/Connector | JQ mappings become unmaintainable (Pitfall 5) | Complexity limits; sandbox UI; context-aware errors |
-| Integration/Connector | Webhook ordering/dedup issues (Pitfall 11) | Idempotent processing; periodic full reconciliation |
-| Integration/Connector | Multi-source provenance conflicts (Pitfall 12) | Property-level provenance with priority rules |
-| Integration/Connector | API rate limit exhaustion (Pitfall 15) | Adaptive throttling in base connector class |
-| Knowledge Graph | Supernode bottleneck (Pitfall 6) | Intermediate nodes; relationship type specificity |
-| Knowledge Graph | Relationships as second-class (Pitfall 9) | Properties on relationships; temporal tracking |
-| Web UI | Information overload (Pitfall 10) | Progressive disclosure; blueprint-defined primary fields |
-| Infrastructure | Neo4j memory misconfiguration (Pitfall 13) | Use memory recommendation tool; monitor from day one |
+| Dashboard | N+1 query cascade (Pitfall 3) | Build aggregation API endpoint before UI |
+| Dashboard | Over-polling (Pitfall 14) | Set `staleTime` and `refetchInterval` conservatively from day one |
+| Search Page | Mode confusion (Pitfall 6) | Design unified search UX before building, unify result rendering |
+| Search Page | Non-persistent URL state (Pitfall 12) | Use URL search params from the start |
+| Search Page | Filter overload (Pitfall 11) | Scope filters to selected blueprint, limit to 5-7 visible facets |
+| Blueprint Management | Breaking schema changes (Pitfall 4) | Integrate dry-run endpoint into save flow, require it before save |
+| Blueprint Management | Circular relations (Pitfall 9) | Add cycle detection to relation editor, warn on CASCADE |
+| Blueprint Management | Lost changes (Pitfall 13) | Add unsaved-changes protection and route change interception |
+| Entity Management | Schema drift (Pitfall 1) | Include schema version in submissions, handle 409 Conflict |
+| Entity Management | Form type edge cases (Pitfall 5) | Build component registry before individual components |
+| Entity Management | Validation mismatch (Pitfall 7) | Server is source of truth; generate client validators from blueprint schema |
+| Entity Management | Owner as free text (Pitfall 16) | Build owner picker with autocomplete |
+| Integration Management | Credential exposure (Pitfall 2) | Write-only credential pattern, separate credential update flow |
+| Integration Management | Run history performance (Pitfall 8) | Paginate and time-filter from day one |
+| All UIs | Mutation pattern (Pitfall 10) | Prefer `invalidateQueries` over optimistic updates for admin UIs |
+| All UIs | Modal nesting (Pitfall 15) | Full pages for complex forms, modals only for confirmations |
+
+---
 
 ## Sources
 
-- [Building an Internal Developer Portal? Avoid These Costly Mistakes](https://www.agileanalytics.cloud/blog/building-an-internal-developer-portal-avoid-these-common-mistakes)
-- [2025 State of Internal Developer Portals (Port.io)](https://www.port.io/state-of-internal-developer-portals)
-- [What are Internal Developer Portals? Use Cases & Common Pitfalls (Port.io)](https://www.port.io/glossary/internal-developer-portals)
-- [When To Avoid JSONB In A PostgreSQL Schema (Heap)](https://www.heap.io/blog/when-to-avoid-jsonb-in-a-postgresql-schema)
-- [PostgreSQL JSONB GIN Indexes: Why Your Queries Are Slow](https://dev.to/polliog/postgresql-jsonb-gin-indexes-why-your-queries-are-slow-and-how-to-fix-them-12a0)
-- [Pitfalls of JSONB indexes in PostgreSQL](https://vsevolod.net/postgresql-jsonb-index/)
-- [Understanding Postgres GIN Indexes: The Good and the Bad](https://pganalyze.com/blog/gin-index)
-- [How to avoid performance bottlenecks when using JSONB in PostgreSQL](https://www.metisdata.io/blog/how-to-avoid-performance-bottlenecks-when-using-jsonb-in-postgresql)
-- [Data Modeling Design Mistakes to Avoid in Graph Databases (Neo4j)](https://neo4j.com/blog/graph-data-science/data-modeling-pitfalls/)
-- [Neo4j Super Node Performance Issues](https://jboylantoomey.com/post/neo4j-super-node-performance-issues)
-- [Graph Modeling: All About Super Nodes (Neo4j)](https://medium.com/neo4j/graph-modeling-all-about-super-nodes-d6ad7e11015b)
-- [Polyglot Persistence: Database Per Service Pattern](https://www.dataexpert.io/blog/polyglot-persistence-database-per-service-pattern)
-- [graph-sync: Keep PostgreSQL and Neo4j in sync using Kafka Connector (GitHub)](https://github.com/ww-tech/graph-sync)
-- [What is JQ? Why Use it? (Port.io)](https://www.port.io/glossary/jq)
-- [Branching Compositional Data Transformations in jq (ACM)](https://dl.acm.org/doi/10.1145/3623504.3623567)
-- [What are the technical disadvantages of Backstage? (Port.io)](https://www.port.io/blog/what-are-the-technical-disadvantages-of-backstage)
-- [3 Strategies for a Complete Software Catalog (Roadie)](https://roadie.io/blog/3-strategies-for-a-complete-software-catalog/)
-- [Spotify Backstage: Features, Benefits & Challenges in 2025 (Cortex)](https://www.cortex.io/post/an-overview-of-spotify-backstage)
-- [Port.io Webhook Integration Docs](https://docs.port.io/build-your-software-catalog/custom-integration/webhook/)
-- [Port Ocean Framework](https://ocean.port.io/)
+- [react-jsonschema-form](https://github.com/rjsf-team/react-jsonschema-form) -- reference implementation for JSON schema to React form mapping
+- [Building Dynamic Forms in React (Smashing Magazine, 2026)](https://www.smashingmagazine.com/2026/03/building-dynamic-forms-react-next-js/)
+- [Port.io State of IDPs 2025](https://www.port.io/state-of-internal-developer-portals) -- adoption rates, customization complexity
+- [Port vs Backstage comparison (InfraCloud)](https://www.infracloud.io/blogs/port-vs-backstage-idp-comparison/) -- self-service limitations, fixed data model pitfalls
+- [TanStack Query: Request Waterfalls](https://tanstack.com/query/v5/docs/react/guides/request-waterfalls) -- official docs on preventing query waterfalls
+- [TanStack Query: Query Invalidation](https://tanstack.com/query/v5/docs/framework/react/guides/query-invalidation) -- mutation and invalidation patterns
+- [Credential Leakage in Frontend Code (Cremit)](https://www.cremit.io/blog/credential-leakage-risks-hiding-in-frontend-code) -- frontend credential security
+- [Frontend Security 2025 (Evrone)](https://evrone.com/blog/frontend-security-2025) -- localStorage vulnerabilities, source map leakage
+- [Faceted Search Best Practices (Fact-Finder)](https://www.fact-finder.com/blog/faceted-search/) -- filter UX patterns and pitfalls
+- [15 Filter UI Patterns 2025 (Bricx Labs)](https://bricxlabs.com/blogs/universal-search-and-filters-ui) -- 5-7 facets guideline, async updates
+- [React Hook Form: useFieldArray](https://www.react-hook-form.com/api/usefieldarray/) -- dynamic field management patterns
+- [SSE vs WebSockets vs Polling (dev.to, 2025)](https://dev.to/haraf/server-sent-events-sse-vs-websockets-vs-long-polling-whats-best-in-2025-5ep8) -- real-time communication tradeoffs
+- [Cache Invalidation Patterns for TanStack Query (dev.to)](https://dev.to/ignasave/we-kept-breaking-cache-invalidation-in-tanstack-query-so-we-stopped-managing-it-manually-47k2) -- generated cache key strategy
+- Existing codebase analysis: `BlueprintResponse`, `EntityCreate`, `IntegrationConfigResponse`, `SchemaChangeResponse`, `SearchRequest`, `SemanticSearchRequest` schemas

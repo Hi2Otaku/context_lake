@@ -1,171 +1,221 @@
-# Feature Landscape: Blueprint-Level Data Model Graph (v1.2)
+# Feature Landscape: v1.3 Self-Service Portal UI
 
-**Domain:** Data model graph visualization for Internal Developer Portal
-**Researched:** 2026-03-31
-**Reference products:** Port.io Builder Page, Backstage Catalog Graph Plugin, React Flow ecosystem
-**Scope:** NEW blueprint-level graph only. Entity-level graph (react-force-graph-2d) already shipped in v1.0.
+**Domain:** Internal Developer Portal -- Self-Service Management Features
+**Researched:** 2026-04-01
+**Reference platforms:** Port.io, Backstage, Cortex.io, OpsLevel
 
 ## Existing State (What We Have)
 
-Before defining features, here is what already exists and what it lacks:
+Before defining features, what already exists and what it lacks:
 
-**Backend (sufficient for v1.2):**
-- `GET /api/v1/blueprints` -- returns all blueprints with `relations`, `icon`, `title`, `identifier`
-- `GET /api/v1/blueprints/{id}` -- single blueprint with full schema
-- `GET /api/v1/graph/health` -- entity/relation counts (global, not per-blueprint)
-- Blueprint `relations` field contains: `target`, `many`, `required`, `title`, `on_delete`, `reverse_name`
-- No endpoint for per-blueprint entity counts (needed -- see below)
+**Backend APIs (all exist, tested):**
+- Blueprint CRUD: `POST/GET/PATCH/DELETE /api/v1/blueprints` with schema validation, dry-run impact analysis
+- Entity CRUD: `POST/GET/PATCH/DELETE /api/v1/blueprints/{id}/entities` with JSONB property validation
+- Integration CRUD: `POST/GET/PATCH/DELETE /api/v1/integrations` with credential encryption
+- Sync triggers: full + incremental sync with Celery tasks, sync run history
+- Mapping CRUD: create/list/delete mappings with JQ validation against sample input
+- Search: structured (`POST /api/v1/entities/search`) + semantic (`POST /api/v1/search/semantic`)
+- Provenance: per-entity source tracking with conflict detection
+- Graph: health check, data model graph endpoint with entity counts
 
-**Frontend (entity-level graph only):**
-- `react-force-graph-2d` rendering circles with labels on canvas
-- Force-directed layout with d3 physics (jittery until settled)
-- No custom node shapes, no edge labels, no side panel
-- Graph is a tab within entity detail page, not a standalone page
+**Frontend (read-only catalog):**
+- Catalog browser: table/card view with blueprint type filtering, pagination
+- Entity detail page: properties tab, relations tab, graph tab, provenance badges
+- Data model graph: React Flow blueprint-level visualization with side panel
+- Cmd+K search palette: semantic + structured search, results list
+- Layout: collapsible sidebar with nav (Catalog, Data Model, Search), dark/light theme
+- Home page (`/`): redirects to `/catalog` -- no dashboard
 
-**Gap:** The existing graph is entity-instance-level (shows specific pods, services). The new graph is blueprint-schema-level (shows "Service" connects to "Team" connects to "Cluster"). Completely different data, layout, and interaction model.
+**Gap:** All management is API-only. No way to create/edit blueprints, entities, or integrations from the browser. No dashboard. Search is only available via Cmd+K overlay, not a dedicated page.
 
 ## Table Stakes
 
-Features users expect from a Port.io-style data model graph. Missing any of these means the graph feels like a prototype rather than a shipped feature.
+Features users expect from a self-service IDP portal. Missing = product feels incomplete.
 
-### Node Rendering
+### Dashboard Home Page
 
-| Feature | Why Expected | Complexity | Backend Dependency |
-|---------|--------------|------------|-------------------|
-| Rounded rectangle node shape | Port.io, Backstage graph plugin, and every ERD/schema visualization uses rectangles, not circles. Circles cannot contain structured content (icon + title + count). This is the single most visible difference from the existing entity graph. | Low | None -- frontend only |
-| Blueprint icon inside node | Blueprints have an `icon` field (already in the API response). Port.io displays the icon prominently in each node. Without it, nodes are anonymous boxes. | Low | None -- `icon` field exists. Uses `lucide-react` icons already in the project. |
-| Blueprint title as node label | The blueprint's `title` (e.g., "Microservice", "Deployment", "Team") must be readable inside or below the node. This is the primary identification mechanism. | Low | None -- `title` field exists |
-| Entity count badge on node | Port.io shows how many entities exist for each blueprint (e.g., "42 services"). This turns the graph from a static schema diagram into a live catalog overview. Users immediately see which blueprints are populated vs empty. | Medium | **NEW ENDPOINT NEEDED:** `GET /api/v1/blueprints/{id}/entity-count` or batch endpoint returning counts for all blueprints. Port.io has this exact API. |
-| Color-coded nodes | Each blueprint type needs a distinct, consistent color. Port.io assigns colors to blueprints. Without color coding, a graph with 10+ blueprints is visually indistinguishable noise. | Low | None -- assign colors from a palette based on blueprint identifier hash or index. Color could optionally become a blueprint-level field later. |
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|--------------|------------|--------------|-------|
+| Entity count cards by blueprint type | Every IDP shows "how much stuff do we have" as the landing metric. Port.io leads with Number Chart widgets. Users need orientation on first visit. | Low | Existing `/api/v1/blueprints/graph` returns `entity_count` per blueprint via `DataModelNode` | Reuse existing data; render as stat cards |
+| Recent activity feed | Users need to know "what changed recently" -- last synced/created/updated entities. Port.io shows recently viewed entities on its Home page. | Med | Needs new backend endpoint: recent entities sorted by `updated_at` with limit | Simple query on entities table, ordered by `updated_at DESC` |
+| Sync health status overview | Integrations are the lifeblood; sync health is the heartbeat. Port.io shows ingestion status on its Data Sources page. Users must see at a glance if syncs are failing. | Med | Existing `GET /api/v1/integrations` returns `sync_state`; `GET /api/v1/integrations/{id}/sync-runs` returns run history | Aggregate last sync run per integration, derive green/yellow/red status |
+| Quick action buttons | "Create Entity", "New Blueprint", "Browse Catalog" -- obvious CTAs. Port.io has Action Widgets on its Home dashboard. | Low | Links to existing pages + new management pages | Navigation buttons, no new API needed |
+| Blueprint-type breakdown chart | Pie or bar chart showing entity distribution across types. Port.io offers Pie Chart and Bar Chart as core dashboard widgets, limited to 14 slices. | Low | Same entity count data as stat cards | Use recharts or a simple SVG chart; shadcn/ui has no built-in chart component |
 
-### Edge Rendering
+### Dedicated Search Page
 
-| Feature | Why Expected | Complexity | Backend Dependency |
-|---------|--------------|------------|-------------------|
-| Labeled relation edges | Port.io labels every edge with the relation name (e.g., "uses", "owned-by", "deployed-to"). Without labels, users cannot understand what the connections mean. This is the #1 gap vs the existing entity graph. | Medium | None -- relation keys and `title` fields exist in blueprint `relations` dict |
-| Direction arrows | Relations are directional (Service -> Team, not Team -> Service). Arrows show data flow / ownership direction. Every ER diagram and Port.io use arrows. | Low | None -- source/target implicit in relation definition |
-| Single vs many cardinality indicator | Port.io visually distinguishes "has one" vs "has many" relations (like ER diagram crow's foot notation or 1/N labels). The `many` boolean exists in the relation definition. | Medium | None -- `many` field exists in relation definition |
-| Distinct edge paths for multiple relations | Two blueprints can have multiple relations between them (e.g., Service->Team via "owner" and "oncall"). Each must be a separate, distinguishable edge. Port.io handles this. | Medium | None -- each key in `relations` dict is a separate relation |
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|--------------|------------|--------------|-------|
+| Full-page search with persistent URL state | Cmd+K is great for quick nav but a dedicated page is expected for exploration. Backstage has a full search page alongside its catalog. URL state means search is shareable/bookmarkable. | Low | Existing `search-command.tsx` logic + existing search API endpoints | New `/search` page route; sync query params to URL |
+| Blueprint type filter (facet) | Filter results by entity type. Backstage provides `EntityKindPicker` and `EntityTypePicker` as default filters on its catalog index page. Table stakes for any catalog search. | Low | Existing `SearchRequest.blueprint` field already supports this | Dropdown or chip selector using existing blueprints list from `useBlueprints()` |
+| Structured vs semantic mode toggle | Already in Cmd+K palette. Dedicated page must expose both modes explicitly with clear UX. Port.io lacks semantic search but Backstage supports pluggable search backends. | Low | Existing hooks for both search modes already wired | Toggle switch reusing existing logic |
+| Property-based filters (faceted) | Filter by specific property values (language=Python, status=active). Port.io supports property filters on catalog pages. Backstage supports `SearchFilter.Select` and `SearchFilter.Checkbox`. | Med | Existing `PropertyFilter` schema supports eq/neq/contains/gt/lt/in operators; needs dynamic filter UI that reads blueprint schema | When a blueprint is selected, read its schema to offer relevant property filters |
+| Results list with type badge and entity link | Users must see what type each result is and click through to detail. Every IDP shows typed, linked results. | Low | Existing entity response includes `blueprint_id`; existing entity detail route exists | Reuse entity-table or card-grid patterns |
+| Pagination on results | Cannot show all results. Backstage and Port.io both paginate. | Low | Existing cursor pagination on search endpoints | Reuse existing pagination component |
 
-### Interactions
+### Blueprint Management UI
 
-| Feature | Why Expected | Complexity | Backend Dependency |
-|---------|--------------|------------|-------------------|
-| Click-to-select node | Clicking a blueprint node should visually select it and trigger a detail view. This is the universal interaction pattern for graph UIs. Port.io, Backstage graph, and React Flow all support this natively. | Low | None |
-| Side panel with blueprint details | Port.io shows blueprint details (properties list, relations, entity count, description) in a slide-out panel when a node is selected. Without this, users must navigate away from the graph to learn about a blueprint. | Medium | None -- blueprint detail data already available from existing API |
-| Zoom, pan, drag | Standard canvas interactions. Users need to navigate large data models (17+ blueprints already in this project). React Flow provides these out of the box. | Low | None -- React Flow built-in |
-| Drag to reposition nodes | Users should be able to manually adjust node positions for clarity. Port.io and React Flow both support this. Positions should persist during the session. | Low | None -- React Flow built-in |
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|--------------|------------|--------------|-------|
+| Blueprint list view | See all blueprints: title, icon, description, entity count, relation count. Port.io Builder page shows blueprints as expandable cards with entity counts. | Low | Existing `GET /api/v1/blueprints` + entity count from graph endpoint | Table or card grid, link each to detail/edit |
+| Create blueprint form | Define identifier, title, icon, description. Port.io: click "+ Blueprint", fill title/icon/description, click Create. Identifier auto-generated from title. | Low | Existing `POST /api/v1/blueprints` | Form with auto-slug for identifier |
+| Property editor (add/edit/remove) | Add properties with type, title, description, format, enum values, default, required flag. Port.io: expand blueprint, Properties tab, click to edit. This is the core of blueprint management and the most complex UI in the milestone. | **High** | Existing `PropertyDefinition` schema: type (string/number/boolean/array/object), title, description, format (url/email/datetime/markdown/user/team), enum, default | Dynamic form rows: each property needs type selector (changes available sub-fields), title input, conditional format/enum/default fields. Add/remove property rows. Order matters. |
+| Relation editor (add/edit/remove) | Define relations: target blueprint, cardinality (many/single), required, on_delete behavior, reverse_name. Port.io: "+ New relation" button with a form. | Med | Existing `RelationDefinition` schema; existing blueprints list for target picker | Form with blueprint dropdown, many toggle, required toggle, on_delete selector, reverse_name input |
+| Edit blueprint metadata | Update title, description, icon after creation. Port.io: "..." menu > "Edit blueprint". Identifier is immutable (enforced by backend). | Low | Existing `PATCH /api/v1/blueprints/{id}` | Reuse create form in edit mode |
+| Delete blueprint with confirmation | Remove blueprint. Port.io allows deletion from Builder page. Must warn about cascading entity deletion. | Low | Existing `DELETE /api/v1/blueprints/{id}` | Confirmation dialog showing entity count ("This will delete 42 entities") |
+| Schema change impact preview | Before saving property changes, show how many entities are affected and which would break. Port.io does not expose this explicitly, making it a safety advantage. | Med | Existing `POST /api/v1/blueprints/{id}/schema-changes/dry-run` returns `SchemaChangeResponse` with `affected_count`, `violations`, `safe_to_apply` | Display violations before confirming. Block save if `safe_to_apply` is false. |
 
-### Layout
+### Entity Management UI
 
-| Feature | Why Expected | Complexity | Backend Dependency |
-|---------|--------------|------------|-------------------|
-| Stable deterministic layout | The existing entity graph uses force-directed physics which causes jitter on every load. A data model graph must be stable -- same positions on every render. Port.io's builder page uses a fixed/deterministic layout. Dagre or ELK algorithms produce stable tree/DAG layouts. | Medium | None -- layout is frontend-only. Use dagre or elkjs. |
-| No force simulation | Force-directed layout is wrong for a schema/data-model graph. It treats all relationships equally and produces organic blobs. Data models have hierarchical structure (Service at center, infrastructure below, teams above). Dagre/ELK respect direction. | Low | None -- choosing the right layout algorithm |
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|--------------|------------|--------------|-------|
+| Create entity form (schema-driven) | Dynamic form generated from blueprint property schema. Port.io does this via Self-Service Action forms with typed inputs. Every IDP needs entity creation from the UI. | **High** | Existing `POST /api/v1/blueprints/{id}/entities`; blueprint schema defines property types and required fields | Must map PropertyType to form widgets: string->TextInput, number->NumberInput, boolean->Checkbox/Switch, array->multi-value input, object->JSON textarea. Format variants: url->URL input with validation, email->email input, datetime->DatePicker, markdown->Markdown editor. Required fields enforced client-side. |
+| Edit entity form | Same dynamic form pre-populated with current values. Port.io allows editing entity properties from the entity page. | Med | Existing `PATCH /api/v1/blueprints/{id}/entities/{identifier}`; existing entity detail shows current values | Reuse create form, pre-fill from entity data. Add "Edit" button on entity detail page. |
+| Blueprint selector on create | Choose which blueprint type to create. Port.io scopes entity creation to a blueprint. | Low | Existing blueprints list | Dropdown as step 1 of create flow, or navigate from blueprint context |
+| Owner field (required) | Assign owner(s). Required field with min 1 per current schema (`EntityCreate.owner`). | Low | Existing `owner` field, validated by backend | Multi-value text input for owner strings |
+| Relation assignment on entity | Link to related entities during create/edit. Port.io allows entity relation linking. | Med | Existing relation CRUD endpoints; relation definitions specify target blueprint and cardinality | Entity picker: search entities of target blueprint, select one (single) or many. Show current relations, allow add/remove. |
+| Inline validation feedback | Show validation errors from backend (missing required properties, type mismatches, identifier conflicts) mapped to specific form fields. Port.io shows inline form validation. | Med | Backend returns structured error responses with field paths | Parse 422 errors, map to form field error states |
 
-### Theme Support
+### Integration Management UI
 
-| Feature | Why Expected | Complexity | Backend Dependency |
-|---------|--------------|------------|-------------------|
-| Dark/light theme | The existing app uses `next-themes` with dark/light support. The graph must match. The existing entity graph already adapts edge colors to theme. React Flow supports CSS variable-based theming. | Low | None -- use existing `next-themes` / `resolvedTheme` |
-| Consistent color palette across themes | Node colors must be readable in both light and dark modes. A single hex color per blueprint will look wrong in one mode. Need light-mode and dark-mode variants. | Low | None |
-
-### Standalone Page
-
-| Feature | Why Expected | Complexity | Backend Dependency |
-|---------|--------------|------------|-------------------|
-| Dedicated `/data-model` page | Port.io has `/settings/data-model` as a standalone page. The data model graph is an overview of the entire catalog structure, not tied to a single entity. It must be a top-level navigation destination. PROJECT.md lists "Full graph explorer page (standalone)" as an active requirement. | Medium | None -- new Next.js page route |
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|--------------|------------|--------------|-------|
+| Integration list view | All integrations: connector type, enabled status, last sync time, health badge. Port.io Data Sources page shows exactly this. | Low | Existing `GET /api/v1/integrations` returns all needed fields including `sync_state`, `enabled`, `connector_type` | Table with status badges (green=healthy, red=last sync failed, gray=disabled) |
+| Create integration form | New integration: identifier, title, connector_type selector, credentials, schedule, enabled toggle. Port.io has an "install integration" flow with connector-specific credential fields. | Med | Existing `POST /api/v1/integrations` | Connector type selector (gitlab/github/kubernetes) that conditionally shows relevant credential fields (API token + URL for git, kubeconfig for K8s) |
+| Edit integration | Update title, credentials, schedule, enabled. Port.io: Settings tab on integration page. | Low | Existing `PATCH /api/v1/integrations/{id}` | Reuse create form in edit mode; credentials show "configured" if set, allow re-entry |
+| Delete integration with confirmation | Remove integration. Warn about orphaned entities. | Low | Existing `DELETE /api/v1/integrations/{id}` | Confirmation dialog |
+| Trigger sync buttons (full + incremental) | Manual sync from UI. Port.io shows sync button on each integration. Both types are distinct actions. | Low | Existing `POST /api/v1/integrations/{id}/sync` and `sync/incremental`, returns `SyncTriggerResponse` | Two buttons; show "pending" state after trigger; disable while last run is not completed |
+| Sync run history table | Past runs: status, type (full/incremental), timestamps, entity counts (processed/created/updated), errors. Port.io displays ingestion results with success/failure counts. | Med | Existing `GET /api/v1/integrations/{id}/sync-runs` returns `SyncRunResponse` with all fields | Table with expandable error details row, status badges (pending/running/completed/failed), duration calculation |
+| Credential management (masked) | Show credentials are configured without revealing. Port.io masks credentials. Backend already excludes credentials from responses. | Low | `IntegrationConfigResponse` has no `credentials` field by design | Show "Credentials configured" or "No credentials" badge; edit form allows re-entering |
+| Mapping configuration view | JQ mappings for an integration: source_kind, JQ expression, target blueprint, sample I/O. Port.io has a mapping configuration page per integration. | Med | Existing `GET /api/v1/integrations/{id}/mappings` returns `MappingConfigResponse` | Read-only cards or table rows showing source_kind, JQ expression (code block), sample input/output |
 
 ## Differentiators
 
-Features that go beyond Port.io's baseline, providing extra value. Not expected for parity, but worth considering.
+Features that set Context Lake apart. Not expected, but valued.
 
-| Feature | Value Proposition | Complexity | Notes |
-|---------|-------------------|------------|-------|
-| Click-through to entity list | Clicking a blueprint node could navigate to the filtered catalog view for that blueprint type (e.g., click "Service" node -> catalog filtered to services). Port.io does this. Bridges schema view and instance view. | Low | Existing catalog browser already supports blueprint filtering via URL params |
-| Minimap | React Flow provides a built-in `<MiniMap>` component for large graphs. Shows a zoomed-out overview with current viewport indicator. Useful when 17+ blueprints overflow the viewport. | Low | React Flow built-in component, trivial to add |
-| Relation type filtering | Toggle visibility of specific relation types (e.g., hide "reverse" relations, show only "ownership" relations). Reduces visual clutter in dense graphs. | Medium | Frontend-only filtering on existing relation data |
-| Fit-to-view button | One-click to auto-zoom to fit all nodes in viewport. React Flow has `fitView()` API. | Low | React Flow built-in |
-| Export graph as image | Download the data model graph as PNG/SVG for documentation or presentations. | Medium | React Flow does not have built-in export; requires html-to-image or similar |
-| Persist node positions | Save manually-adjusted node positions to localStorage or backend so the layout survives page refresh. Port.io persists positions. | Medium | localStorage is simplest; backend persistence is more robust but needs a new API |
-| Animated edge on hover | Highlight the edge path with animation when hovering, making it easier to trace connections in dense graphs. | Low | React Flow supports animated edges |
-| Legend/key | Show a color legend mapping colors to blueprint types. Useful when there are many blueprint types. | Low | Frontend-only, auto-generated from palette |
+| Feature | Value Proposition | Complexity | Dependencies | Notes |
+|---------|-------------------|------------|--------------|-------|
+| Live JQ mapping playground | Test JQ expressions against sample data before saving. Port.io has mapping config but no live preview. Leverages our existing JQ engine. | Med | Existing `MappingConfigCreate.sample_input` validation already evaluates JQ server-side | Split-pane: input JSON (left) + JQ expression (center) + live output (right). Debounced API call to validate. |
+| Schema change dry-run visualization | Before applying blueprint changes, show exactly which entities break and why. No other IDP exposes this granularity. Safety net for schema evolution. | Med | Existing `/schema-changes/dry-run` returns `affected_count` + `violations` list | Diff view: current schema vs proposed, list of affected entities with violation reasons |
+| Semantic search relevance scoring | Show confidence/similarity score on semantic search results. Most IDPs have keyword search only. Our pgvector already produces similarity scores. | Low | Existing semantic search can return scores | Relevance badge (e.g., "92% match") on each result |
+| Property-level provenance in edit forms | When editing an entity, show which integration sourced each property. No other IDP shows per-property provenance inline. Warns before overwriting synced data. | Med | Existing provenance endpoint + existing provenance badges in detail view | Icon next to each form field: "Synced from GitLab" with timestamp. Yellow warning if user edits a synced property. |
+| Bulk entity operations | Select multiple entities, perform bulk delete/update/re-assign. Port.io supports bulk ops in catalog views. Most open-source IDPs do not. | High | Needs new backend batch endpoint | Checkbox selection in catalog table, bulk action toolbar. Defer to v1.4. |
+| Graph-aware dashboard widget | Widget showing most connected entities, orphan entities, relationship density. Unique to Context Lake's knowledge graph focus. | Med | Neo4j graph queries; existing graph health endpoint | Extends dashboard into graph intelligence territory |
 
 ## Anti-Features
 
-Features to explicitly NOT build for this milestone.
+Features to explicitly NOT build in this milestone.
 
 | Anti-Feature | Why Avoid | What to Do Instead |
 |--------------|-----------|-------------------|
-| Visual blueprint editor (create/edit blueprints by dragging on the graph) | Massive scope increase. Port.io's builder allows creating blueprints from the graph page but this requires form integration, validation UI, error handling. The milestone is about visualization, not editing. | Read-only graph. Use existing API/UI for blueprint CRUD. Add editing in a future milestone. |
-| Entity-instance nodes on the same graph | Mixing blueprint-level and entity-level nodes creates a confusing hybrid. Port.io keeps these separate (builder page vs entity dependency graph). The existing entity graph already handles instance-level visualization. | Keep blueprint graph and entity graph as separate views. |
-| Graph-based relation creation (drag edge between nodes to create relation) | Requires complex state management, validation, API calls, undo/redo. Out of scope for a visualization milestone. | Relations are created via API. The graph is read-only. |
-| 3D graph rendering | react-force-graph supports 3D but it adds complexity without clear value for a schema diagram. 3D is useful for large entity graphs (thousands of nodes), not for 10-20 blueprint nodes. | 2D only. React Flow is 2D-native and provides the right abstractions. |
-| Real-time collaborative editing | Multiple users editing blueprint positions simultaneously. Requires WebSocket infrastructure, conflict resolution. | Single-user view. Positions are per-session or per-user (localStorage). |
-| Custom layout algorithm | Writing a custom layout engine for optimal blueprint positioning. Dagre/ELK are proven and sufficient. | Use dagre (simple, fast, good enough) or elkjs (more advanced if needed). |
-| Replace existing entity graph | The v1.0 entity-level force graph (react-force-graph-2d) should remain untouched. It serves a different purpose (instance-level traversal). Do not refactor or replace it. | Coexist: entity graph tab stays as-is, new blueprint graph is a separate page. |
+| Drag-and-drop dashboard builder | Port.io offers customizable widget placement with grid layout, resize handles, drag reorder. This is an entire product feature (requires grid engine, persistence, widget registry). | Fixed dashboard layout with predefined widget positions. Ship specific widgets, not a widget framework. |
+| Self-service action execution engine | Port.io flagship: define actions with input forms, trigger backend workflows (webhooks, CI pipelines), approval flows. Requires workflow backend infrastructure. Explicitly out of scope per PROJECT.md. | Entity CRUD forms cover "create stuff from UI." Defer action engine to future milestone. |
+| Custom dashboard widget types | Port.io supports iframe, custom, action, action-run widgets. Building a widget plugin system is a project in itself. | Ship the 5 specific widgets needed (stat cards, chart, activity, sync health, quick actions). No extensibility needed yet. |
+| RBAC on blueprints/entities | Restricting who can create/edit which blueprints/entities needs a full permission model (roles, scopes, inheritance). Out of scope per PROJECT.md. | All authenticated users can manage everything. Defer RBAC to enterprise phase. |
+| Visual blueprint builder (drag-and-drop graph) | Port.io Builder page lets you create relations by dragging between nodes on the graph. Beautiful but requires canvas interaction layer, form integration, edge creation UX. | Form-based blueprint editor for CRUD. Existing data-model graph provides read-only visualization. |
+| Mapping editor with visual JQ pipeline | Visual JQ pipeline builder (drag blocks to compose transformations) is a separate product. JQ is powerful but inherently textual. | Text-based JQ editor with live preview (the differentiator above). Link to JQ language docs. |
+| SSO/SAML login | Deferred to enterprise phase per PROJECT.md. | Simple username/password login form. JWT auth already exists in backend. |
+| Real-time sync status via WebSocket/SSE | Live-updating sync progress would be ideal but requires WebSocket infrastructure and frontend state management. | Poll sync run status on the integration detail page. Manual refresh for now. |
 
 ## Feature Dependencies
 
 ```
-List Blueprints API (exists) -----> Blueprint Graph Page
-                                        |
-Per-Blueprint Entity Count (NEW) -------> Entity Count Badge on Nodes
-                                        |
-Blueprint Relations (exists) ---------> Edge Rendering (labels, arrows, cardinality)
-                                        |
-React Flow (NEW dep) -----------------> Custom Node Components
-                                   |--> Dagre/ELK Layout
-                                   |--> Zoom/Pan/Drag
-                                   |--> Edge Labels + Markers
-                                        |
-next-themes (exists) -----------------> Dark/Light Theme
-                                        |
-Click-to-select ----------------------> Side Panel Detail View
-                                        |
-Side Panel --------------------------> Click-through to Catalog (optional)
-```
+Login Page (prerequisite if auth enforced)
+  |
+  v
+Dashboard Home Page (independent, buildable in parallel)
+  --> Entity Count Cards (reads blueprint graph endpoint)
+  --> Recent Activity Feed (NEW endpoint: recent entities)
+  --> Sync Health Overview (reads integration + sync-run endpoints)
+  --> Quick Action Buttons (links to management pages)
+  --> Blueprint Breakdown Chart (same data as count cards)
 
-**Critical new dependencies:**
-1. `@xyflow/react` (React Flow v12) -- replaces react-force-graph-2d for the blueprint graph only
-2. `@dagrejs/dagre` -- stable hierarchical layout algorithm
-3. Backend: per-blueprint entity count endpoint (or batch all-counts endpoint)
+Search Page (semi-independent)
+  --> Full-page search (promotes existing Cmd+K logic to page)
+  --> Blueprint Type Facet (reads blueprints list)
+  --> Property Facets (reads selected blueprint's schema)
+  --> Mode Toggle (reuses existing structured/semantic toggle)
+
+Blueprint Management (builds on existing API, unblocks entity management)
+  --> Blueprint List View
+    --> Create Blueprint Form
+      --> Property Editor (add/edit/remove properties)
+      --> Relation Editor (add/edit/remove relations)
+    --> Edit Blueprint (reuses create form)
+    --> Delete Blueprint (confirmation dialog)
+    --> Schema Change Impact Preview (dry-run endpoint)
+
+Entity Management (DEPENDS ON blueprint management for schema understanding)
+  --> Entity Create Form (blueprint schema drives form fields)
+    --> Entity Edit Form (reuses create form)
+    --> Relation Assignment (depends on relation definitions)
+    --> Inline Validation (parse backend errors)
+
+Integration Management (independent of blueprint/entity management)
+  --> Integration List View
+    --> Create Integration Form (connector-type-specific fields)
+    --> Edit Integration (reuses create form)
+    --> Delete Integration (confirmation dialog)
+  --> Trigger Sync Buttons (full + incremental)
+  --> Sync Run History Table
+  --> Mapping Configuration View
+    --> JQ Mapping Playground (differentiator, optional)
+```
 
 ## MVP Recommendation
 
-**Phase 1 -- Core Graph (must-have):**
-1. Standalone `/data-model` page with React Flow canvas
-2. Rounded rectangle custom nodes with icon + title + entity count
-3. Color-coded nodes from a consistent palette
-4. Labeled directed edges with single/many indicators
-5. Dagre layout (stable, no jitter)
-6. Dark/light theme support
-7. Backend: entity count per blueprint endpoint
+### Phase 1: Dashboard + Search (build first, ~2 weeks)
+1. **Dashboard home page** -- Stat cards, sync health, recent activity, quick actions, breakdown chart. Replaces the bare redirect to /catalog. Low-to-medium complexity, highest visibility improvement.
+2. **Dedicated search page** -- Promote Cmd+K to full page with URL state, blueprint facet, mode toggle, property filters. Low complexity since core logic exists.
 
-**Phase 2 -- Interactions (must-have):**
-1. Click-to-select with side panel (blueprint details, properties, relations)
-2. Zoom/pan/drag with fit-to-view button
-3. Click-through from side panel to filtered catalog view
+**Rationale:** Quick wins that immediately transform the product feel from "read-only catalog viewer" to "portal." No heavy form building yet.
 
-**Defer to later:**
-- Visual blueprint editor (creation/editing from graph)
-- Position persistence (localStorage or backend)
-- Export as image
-- Relation type filtering
-- Minimap (add if 20+ blueprints make navigation hard)
+### Phase 2: Blueprint Management (build second, ~2-3 weeks)
+3. **Blueprint list + create/edit/delete** -- Full CRUD with the property editor and relation editor. The property editor is the single hardest UI component in the milestone.
+4. **Schema change impact preview** -- Safety net leveraging existing dry-run endpoint.
+
+**Rationale:** Blueprint management must precede entity management because entity forms are generated from blueprint schemas. Building the property editor also establishes patterns (dynamic form rows, type-dependent sub-fields) that entity forms will reuse.
+
+### Phase 3: Entity + Integration Management (build third, ~3 weeks)
+5. **Entity create/edit forms** -- Schema-driven dynamic forms. Reuses patterns from the blueprint property editor.
+6. **Integration management UI** -- List, create, edit, delete + sync triggers + run history. All APIs exist, mostly table + form UI.
+
+**Rationale:** Entity forms depend on understanding blueprint schemas. Integration management is independent but groups logically here since Phase 1 and 2 are higher priority.
+
+### Defer to v1.4+
+- Bulk entity operations (High complexity, needs backend batch endpoints)
+- Graph-aware dashboard widgets (Nice-to-have, not management feature)
+- Live JQ mapping playground (Could be Phase 3 stretch goal)
+- Real-time sync status via WebSocket/SSE
+- Drag-and-drop dashboard customization
+
+## Complexity Assessment
+
+| Feature Area | Table Stakes Count | Estimated Effort | Risk Level | Key Risk |
+|-------------|-------------------|------------------|------------|----------|
+| Dashboard | 5 features | 1-2 weeks | Low | New "recent activity" endpoint is the only backend work |
+| Search Page | 6 features | 1 week | Low | Reuses existing search infrastructure entirely |
+| Blueprint Mgmt | 7 features | 2-3 weeks | **High** | Property editor is the hardest UI; dynamic form rows with type-dependent sub-fields |
+| Entity Mgmt | 6 features | 2-3 weeks | **High** | Schema-driven dynamic forms; mapping every property type to a form widget |
+| Integration Mgmt | 8 features | 1-2 weeks | Low-Med | All backend APIs exist; connector-specific credential forms need design |
+
+**Total estimated effort:** 7-11 weeks for all table stakes features.
 
 ## Sources
 
-- [Port.io Data Model Configuration](https://docs.port.io/build-your-software-catalog/customize-integrations/configure-data-model/)
+- [Port.io Dashboard Page](https://docs.port.io/customize-pages-dashboards-and-plugins/page/dashboard-page/)
+- [Port.io Data Widgets](https://docs.port.io/customize-pages-dashboards-and-plugins/dashboards/data-widgets/)
+- [Port.io Personal Widgets](https://docs.port.io/customize-pages-dashboards-and-plugins/dashboards/personal-widgets/)
+- [Port.io Custom Widgets](https://docs.port.io/customize-pages-dashboards-and-plugins/dashboards/custom-widgets/)
 - [Port.io Blueprint Setup](https://docs.port.io/build-your-software-catalog/customize-integrations/configure-data-model/setup-blueprint/)
-- [Port.io Relate Blueprints](https://docs.port.io/build-your-software-catalog/customize-integrations/configure-data-model/relate-blueprints/)
-- [Port.io Blueprint Entity Count API](https://docs.port.io/api-reference/get-a-blueprints-entity-count/)
-- [Port.io Blueprints Guide](https://www.port.io/guide/blueprints)
-- [Port.io Data Model Blog](https://www.port.io/blog/what-you-need-to-know-about-the-data-model-in-an-internal-developer-portal)
-- [React Flow Custom Nodes](https://reactflow.dev/learn/customization/custom-nodes)
-- [React Flow Dagre Layout Example](https://reactflow.dev/examples/layout/dagre)
-- [React Flow Theming](https://reactflow.dev/learn/customization/theming)
-- [React Flow Edge Markers](https://reactflow.dev/examples/edges/markers)
-- [Backstage Catalog Graph Plugin](https://roadie.io/backstage/plugins/catalog-graph/)
-- [Graph Visualization UX Best Practices](https://cambridge-intelligence.com/graph-visualization-ux-how-to-avoid-wrecking-your-graph-visualization/)
-- [InfraCloud Port.io Overview (Builder UI description)](https://www.infracloud.io/blogs/unlocking-basics-of-port/)
+- [Port.io Properties](https://docs.port.io/build-your-software-catalog/customize-integrations/configure-data-model/setup-blueprint/properties/)
+- [Port.io Relations](https://docs.port.io/build-your-software-catalog/customize-integrations/configure-data-model/relate-blueprints/)
+- [Port.io Self-Service Action Forms](https://docs.port.io/actions-and-automations/create-self-service-experiences/setup-ui-for-action/)
+- [Port.io Advanced Form Configurations](https://docs.port.io/actions-and-automations/create-self-service-experiences/setup-ui-for-action/advanced-form-configurations/)
+- [Port.io Integration Management](https://docs.port.io/build-your-software-catalog/sync-data-to-catalog/)
+- [Backstage Catalog Customization](https://backstage.io/docs/features/software-catalog/catalog-customization/)
+- [Backstage Search Getting Started](https://backstage.io/docs/features/search/getting-started/)
+- [Backstage Search Concepts](https://backstage.io/docs/features/search/concepts/)
+- [Cortex vs OpsLevel](https://www.cortex.io/compare/cortex-vs-opslevel)
+- [react-jsonschema-form v6.x](https://github.com/rjsf-team/react-jsonschema-form) -- potential library for schema-driven entity forms
+- [Port.io Widget Hackathon 2025](https://www.port.io/blog/widget-hackathon-2025)

@@ -1,192 +1,193 @@
 # Project Research Summary
 
-**Project:** Context Lake -- Blueprint Data Model Graph UI (v1.2 milestone)
-**Domain:** Graph visualization layer for Internal Developer Portal software catalog
-**Researched:** 2026-03-31
+**Project:** Context Lake — Internal Developer Portal (v1.3 Self-Service Portal)
+**Domain:** Internal Developer Portal — Self-Service Management UI
+**Researched:** 2026-04-01
 **Confidence:** HIGH
 
 ## Executive Summary
 
-Context Lake is an Internal Developer Portal (IDP) modeled after Port.io, already shipping a v1.0 entity-level catalog and graph. The v1.2 milestone adds a blueprint-level data model graph -- a fundamentally different visualization from the entity-level force graph in v1.0. Where the entity graph shows specific running instances (pods, services, deployments) connected by force physics, the data model graph shows the schema layer: which blueprint types exist, how they relate structurally, and how many entities populate each type. This is a diagram, not a simulation. Port.io's Builder page is the direct reference product, and research shows a clear implementation path using `@xyflow/react` (React Flow v12) + `@dagrejs/dagre` as the rendering stack.
+Context Lake v1.3 is a self-service management UI layer added to an existing read-only catalog application. The backend APIs are fully built and tested — all CRUD operations for blueprints, entities, integrations, sync runs, and mappings exist and work. The frontend is a clean Next.js 15 / React 19 / TypeScript application with an established layered architecture (`lib/api/`, `lib/hooks/`, `lib/types/`, `components/`). The challenge is not infrastructure — it is building 5 feature areas (dashboard, search, blueprint management, entity management, integration management) that add write capability to a read-only catalog, with the hardest piece being schema-driven dynamic form generation for entities.
 
-The recommended approach involves two new npm packages, one new backend endpoint (`GET /api/v1/blueprints/graph`), and a new frontend page at `/data-model`. React Flow's SVG+HTML rendering model allows blueprint nodes to be styled as standard React components with Tailwind and shadcn/ui -- no Canvas drawing code required, which is a major simplification over extending the existing `react-force-graph-2d` approach. Dagre provides deterministic hierarchical layout (no jitter, stable positions) appropriate for schema diagrams. The total bundle impact is ~60KB gzipped. The architecture is deliberately additive: the existing entity graph, all existing API routes, the database schema, and Neo4j are untouched.
+The recommended approach is a sequential 6-phase build: foundation plumbing first (types, API clients, form primitives), then the two read-heavy features (dashboard and search page) for quick wins, then blueprint management which establishes the mutation pattern and must precede entity management since entity forms are generated from blueprint schemas, then entity management as the technically hardest UI, and finally integration management as the most isolated feature area. The total new npm dependency footprint is minimal: react-hook-form, zod, and @hookform/resolvers — plus recharts arriving transitively via shadcn's chart component. shadcn/ui copy-paste components handle the rest.
 
-The primary risks are scope creep into blueprint editing (a common request for any interactive graph), and the N+1 query problem for entity counts (fetching per-blueprint counts individually would produce 17+ HTTP requests on page load). Both are solved by explicit design constraints: the graph is read-only, and a single server-side aggregation endpoint batch-computes all entity counts via a GROUP BY query. Broader IDP risks from the v1.0 research remain relevant context: stale catalog data killing adoption, PostgreSQL-Neo4j consistency drift, and JSONB index performance traps -- but these are addressed in the underlying infrastructure, not this visualization milestone.
+The top risks are: (1) the N+1 query problem on the dashboard if stats are composed naively from per-blueprint entity queries — requires a backend aggregate endpoint or careful use of the existing `/api/v1/blueprints/graph` endpoint which already returns entity counts; (2) schema-driven entity forms generating incorrect validators for all 30+ type+format combinations — requires a component registry built before individual components; (3) credential exposure in integration forms — must follow write-only credential pattern from day one; and (4) blueprint schema changes breaking existing entities silently — the backend dry-run endpoint must be integrated into the save flow, not bolted on afterward.
 
 ## Key Findings
 
 ### Recommended Stack
 
-The v1.2 milestone requires exactly two new npm dependencies. React Flow (`@xyflow/react`) replaces `react-force-graph-2d` for the blueprint graph only -- the entity graph keeps its library. The decision is driven by rendering model: `react-force-graph-2d` uses Canvas which requires hand-drawing every pixel of a rounded rectangle with icon, title, and count badge. React Flow uses SVG+HTML so custom nodes are ordinary React components styled with Tailwind and shadcn/ui primitives.
+The existing stack requires only 3 new npm packages. react-hook-form (v7.72.x, NOT the v8 beta) handles form state via uncontrolled inputs — critical for the dynamic field arrays needed in the property editor. zod (v3.25.x with `zod/v4` subpath) provides runtime schema generation from blueprint property definitions. @hookform/resolvers bridges the two. recharts arrives as a transitive dependency when `npx shadcn add chart` is run — no direct install needed. shadcn/ui adds 13 new copy-paste components (form, select, checkbox, switch, label, popover, calendar, chart, alert, progress, accordion, avatar, radio-group).
 
-Layout uses `@dagrejs/dagre` (the actively maintained v3.0.0 fork, published one week before research) rather than ELK. For 5-30 node blueprint graphs, dagre is 24x lighter than ELK (~15KB vs ~1.45MB gzipped), simpler to configure (10 lines vs 50+), and produces clean hierarchical layouts appropriate for directed blueprint relation structures.
+**Core new technologies:**
+- **react-hook-form 7.72.x**: Form state management with uncontrolled inputs and `useFieldArray` for dynamic property rows — shadcn/ui Form component is explicitly built on this; do not substitute.
+- **zod 3.25.x (zod/v4 subpath)**: Runtime Zod schema generation from `PropertyDefinition` objects. Use manual `blueprintSchemaToZod()` switch — do NOT rely on experimental `z.fromJSONSchema()`.
+- **@hookform/resolvers 5.2.2**: Bridge between react-hook-form and zod. Required glue, no alternative.
+- **recharts 3.8.x** (transitive via shadcn Chart): Dashboard charts with consistent theming — no separate charting library needed.
 
-**Core technologies:**
-- `@xyflow/react ^12.10.2`: Graph canvas with custom node/edge rendering -- SVG+HTML, React 19 + Next.js 15 compatible, 25K GitHub stars; published 3 days before research
-- `@dagrejs/dagre ^3.0.0`: Stable hierarchical layout -- deterministic x/y positions, ~15KB gzipped, same API as legacy dagre 0.8.x, under active maintenance
-- React Flow UI (via shadcn CLI): `BaseNode` component providing `rounded-md border bg-card` styling -- installed as copy-paste into project, no runtime dependency version lock
-
-**What already exists and is reused (no new installs):**
-- `react-force-graph-2d ^1.29.1` -- kept for entity graph tab, completely separate concern
-- `lucide-react ^1.7.0` -- blueprint node icons already available
-- `next-themes ^0.4.6` -- dark/light theme support already wired into providers
-- `@tanstack/react-query ^5.95.2` -- global QueryClient config already in place
-- `shadcn/ui` components (Sheet, Card, Badge) -- side panel components already installed
+See `STACK.md` for full version pinning, alternatives considered, and the dynamic form generation strategy.
 
 ### Expected Features
 
-The research maps Port.io's builder page feature set against existing API fields and identifies one backend gap: per-blueprint entity counts. All other required data (blueprint titles, icons, relation titles, cardinality, direction) already exists in the `GET /api/v1/blueprints` response.
+Research surveyed Port.io, Backstage, Cortex.io, and OpsLevel. The feature set covers the gap between the current read-only catalog and a full self-service portal.
 
 **Must have (table stakes):**
-- Rounded rectangle nodes with blueprint icon + title + entity count badge -- Port.io reference; circles cannot contain structured content
-- Labeled directed edges with cardinality indicators (single vs many) -- relation names exist in blueprint `relations` dict; without labels the graph is meaningless
-- Deterministic stable layout -- force-directed physics is wrong for schema diagrams; dagre provides stable positions
-- Standalone `/data-model` page -- data model is a top-level catalog overview, not a tab inside an entity detail page
-- Dark/light theme support -- existing `next-themes` already covers this with zero extra work
-- Color-coded nodes from a deterministic palette -- needed to distinguish 17+ blueprint types visually
+- Dashboard home page — entity count cards, recent activity feed, sync health overview, quick action buttons, blueprint breakdown chart
+- Dedicated search page — full-page search with URL state persistence, blueprint type facets, property-based filters, structured/semantic mode toggle
+- Blueprint management UI — list, create, edit, delete blueprints with property editor and relation editor; schema change dry-run impact preview before save
+- Entity management UI — schema-driven dynamic create/edit forms (the hardest UI task); relation assignment; inline validation from backend 422 error responses
+- Integration management UI — list, create, edit, delete integrations; trigger sync (full + incremental); sync run history table with pagination; mapping configuration view
 
-**Should have (differentiators):**
-- Click-to-select with side panel showing blueprint details, properties, and relations list
-- Fit-to-view button and zoom/pan controls (React Flow built-ins, trivial to add)
-- Click-through from selected node to filtered catalog view for that blueprint type
-- Minimap for graphs with 20+ blueprints (React Flow built-in `<MiniMap>`)
+**Should have (competitive differentiators):**
+- Live JQ mapping playground — test JQ expressions against sample data before saving (no competitor offers this; backend already validates JQ server-side)
+- Schema change dry-run visualization — diff view showing exactly which entities break before applying blueprint changes (Port.io lacks this granularity)
+- Semantic search relevance scoring — show similarity scores on semantic results (pgvector already produces scores; trivial to surface)
+- Property-level provenance in edit forms — icon next to each field showing which integration sourced it; warn before overwriting synced data
 
-**Defer to v2+:**
-- Node position persistence (localStorage or backend) -- adds complexity, not blocking launch
-- Export graph as image (PNG/SVG) -- requires html-to-image, not core functionality
-- Relation type filtering -- useful for dense graphs, not needed for MVP
-- Visual blueprint editor (creation/editing from graph) -- massive scope increase, explicitly out of this milestone
+**Defer (v1.4+):**
+- Bulk entity operations — needs backend batch endpoints; High complexity
+- Graph-aware dashboard widgets — nice-to-have graph intelligence layer
+- Real-time sync status via WebSocket/SSE
+- Drag-and-drop dashboard customization / visual blueprint builder
+- SSO/SAML, RBAC on blueprints/entities
 
-**Explicit anti-features (do not build):**
-- Drag-to-create-relation edges between nodes -- requires complex state, validation, API calls, undo/redo
-- Entity-instance nodes mixed with blueprint-type nodes on the same canvas -- confusing hybrid, Port.io keeps these separate
-- Replacing or refactoring the existing entity force graph -- different purpose, keep both
+See `FEATURES.md` for full complexity and dependency analysis.
 
 ### Architecture Approach
 
-The architecture is strictly additive. A single new backend endpoint aggregates blueprint metadata, relation definitions, and entity counts into a graph-ready response. The frontend adds a new page route, a new component directory, and a new data-fetching hook. The only modifications to existing files are: one new route added to `blueprints/router.py` and one new nav entry in `app-sidebar.tsx`. PostgreSQL is the exclusive data source; Neo4j is not involved because blueprint schema data lives entirely in the `blueprints` table.
+The frontend already follows a clean 5-layer architecture: pages (`app/`), feature components (`components/{feature}/`), shadcn primitives (`components/ui/`), React Query hooks (`lib/hooks/`), and typed API clients (`lib/api/`). v1.3 extends this pattern into write operations. The key architectural addition is the mutation pattern: `useMutation` + `invalidateQueries` + sonner toast, which ensures any component referencing the same query key auto-refreshes after a mutation without prop-drilling callbacks.
 
 **Major components:**
-1. `GET /api/v1/blueprints/graph` (backend, new) -- aggregates all blueprints + LEFT JOIN entity counts + filters forward relations into `{ nodes, edges }` in a single SQL query; prevents N+1 fetches
-2. `DataModelPage` at `/data-model` (frontend, new) -- page shell owning `selectedBlueprintId` state, orchestrating graph + side panel + controls; uses page-level state not global state
-3. `DataModelGraph` (frontend, new) -- React Flow canvas with custom `BlueprintNode` components (HTML+Tailwind, not Canvas) and labeled edges with cardinality markers
-4. `DataModelSidePanel` (frontend, new) -- blueprint detail panel driven by selection state; no extra API call needed since graph response contains all needed data
-5. `useDataModelGraph` hook (frontend, new) -- react-query wrapper inheriting global 30-second staleTime; blueprint definitions change infrequently
+1. **Foundation layer** — New types (`lib/types/integration.ts`), new API client (`lib/api/integrations.ts`), extended mutation API clients for blueprints and entities, shadcn form primitives installed via `npx shadcn add`.
+2. **Dashboard** — 5 components composing from existing query endpoints via a `useDashboardStats()` composite hook; replaces the root redirect with a real home page.
+3. **Search page** — Promotes existing Cmd+K dialog logic into a dedicated `/search` route with URL-encoded state, blueprint facets, and property filters scoped to the selected blueprint.
+4. **Blueprint management** — `blueprint-form.tsx` composes `property-editor.tsx` (useFieldArray) + `relation-editor.tsx` + `schema-change-preview.tsx`. The property editor is the hardest UI component in the milestone.
+5. **Entity management** — `entity-form.tsx` generates Zod schemas at runtime from `BlueprintResponse.schema.properties` via a manual `buildZodSchema()` utility; `dynamic-field.tsx` renders the correct input per type+format combination.
+6. **Integration management** — 7 new components; entirely new API layer; sync run polling via `refetchInterval` conditional that stops when run reaches terminal state.
 
-**Key architectural decisions:**
-- Server-side aggregation endpoint prevents N+1 entity count fetches (single GROUP BY query)
-- Reverse relations (auto-generated `_reverse_of` entries) filtered on the backend to prevent duplicate edges
-- Page-level lifted state (no context, no global store) -- consistent with existing codebase pattern
-- Deterministic color assignment via identifier hash -- stable colors without backend storage or schema change
-- Side panel as conditional div (not shadcn Sheet) -- Sheet portal would intercept graph canvas click events
+Routing splits into `/settings/blueprints/` and `/settings/integrations/` for admin management, while entity create/edit stays under `/catalog/[blueprintId]/` to match the browsing flow. Modification of existing files is minimal: `app/page.tsx`, `app-sidebar.tsx`, `providers.tsx`, plus extensions to existing `lib/api/` and `lib/hooks/` files.
+
+See `ARCHITECTURE.md` for component boundaries, all new file paths, the full build order, and anti-patterns to avoid.
 
 ### Critical Pitfalls
 
-For this specific milestone, the most actionable pitfalls from research are:
+1. **N+1 query cascade on dashboard** — Composing per-blueprint entity count queries naively fires 17+ API requests on dashboard load. Prevention: use the existing `GET /api/v1/blueprints/graph` which already returns entity counts per blueprint, or build a dedicated `/api/v1/dashboard/stats` aggregate endpoint. Design data sourcing before building dashboard components.
 
-1. **N+1 entity count queries** (Anti-Pattern documented in ARCHITECTURE.md) -- Fetching per-blueprint entity counts individually on the frontend generates 18+ HTTP requests on page load. Prevention: dedicated aggregation endpoint with a single GROUP BY query returning all counts at once.
+2. **Schema-driven form ignores type+format edge cases** — The `PropertyType` × `PropertyFormat` matrix has 30+ combinations; a naive implementation gives plain text inputs to all non-string types. Prevention: build a `(type, format)` component registry first, then implement individual widgets. `array` type requires `useFieldArray`; `object` type requires a JSON editor; `user`/`team` formats need entity-reference pickers.
 
-2. **Wrong graph library for the use case** -- Force-directed layout (`react-force-graph-2d`) causes jitter and cannot render structured HTML inside nodes without Canvas drawing code. Prevention: React Flow for diagram-type graphs with stable layout; keep `react-force-graph-2d` for entity traversal graphs.
+3. **Credential exposure in integration forms** — API tokens and secrets must be write-only from the UI. Never return credentials in API responses; use a separate "Update Credential" action with immediate form state clear after save. The existing `IntegrationConfigResponse` already excludes credentials — maintain this contract.
 
-3. **Catalog UI information overload** (Pitfall 10 in PITFALLS.md) -- Showing every blueprint property in the side panel creates noise. Prevention: progressive disclosure -- summary view (title, icon, count, description) by default; link to full blueprint detail for advanced properties.
+4. **Blueprint schema changes break existing entities silently** — The backend `POST /api/v1/blueprints/{id}/schema-changes/dry-run` endpoint returns `affected_count`, `violations`, and `safe_to_apply`. The blueprint editor must call this before allowing save and display the impact. Non-negotiable — do not ship the editor without it.
 
-4. **Scope creep into blueprint editing** -- Interactive graph UIs invite feature requests for drag-to-create edges and inline property editing. Prevention: explicitly read-only graph; no drag-to-create-edge; all blueprint CRUD stays in existing API/UI.
+5. **Optimistic update ghost state** — Using React Query optimistic updates for admin operations causes confusing rollback flashes on failure. Prevention: prefer `invalidateQueries` over optimistic updates for all admin UIs; show loading state on save button instead.
 
-5. **Using Neo4j for blueprint schema data** (Anti-Pattern 3 in ARCHITECTURE.md) -- Blueprint schema is metadata about types, not entity instance data. It lives entirely in the PostgreSQL `blueprints` table. Prevention: query PostgreSQL directly for the graph endpoint; do not route this through Neo4j.
-
-**Broader IDP pitfalls that remain relevant context (from original v1.0 research):**
-- Stale catalog data (Pitfall 1) -- automated connectors before UI, data freshness indicators
-- PostgreSQL-Neo4j consistency drift (Pitfall 2) -- event-driven sync, reconciliation job
-- JSONB GIN index performance trap (Pitfall 4) -- expression B-tree indexes on hot paths
+See `PITFALLS.md` for 16 total pitfalls with phase-specific warnings.
 
 ## Implications for Roadmap
 
-This research covers the v1.2 milestone specifically. The build order from ARCHITECTURE.md is dependency-aware and maps cleanly to five sequential phases.
+Based on combined research, the build order is dependency-driven: form infrastructure must precede management UIs; blueprint management must precede entity management; dashboard and search are independent and high-visibility.
 
-### Phase 1: Backend Aggregation Endpoint
-**Rationale:** Establishes the data contract before any frontend work begins. All UI components depend on the response shape. The endpoint is independently testable via curl/httpie without a browser. Building it first surfaces any edge cases in the blueprint relations data model (e.g., reverse relation filtering) while they are cheap to fix.
-**Delivers:** `GET /api/v1/blueprints/graph` returning `{ nodes: DataModelNode[], edges: DataModelEdge[] }` with entity counts batch-computed via GROUP BY; Pydantic response models (`DataModelNode`, `DataModelEdge`, `DataModelGraphResponse`).
-**Features addressed:** Entity count badge (the only feature requiring new backend work), relation edge metadata (title, many, required fields).
-**Avoids:** N+1 entity count query anti-pattern; reverse relation duplication in edges.
+### Phase 1: Foundation
+**Rationale:** Zero UI work, pure plumbing. Everything else depends on these types, API clients, and form primitives being in place. Can be validated independently with unit tests on API client functions before any page is built.
+**Delivers:** All new TypeScript types (integration, blueprint mutations, entity mutations), extended API clients (blueprints, entities, full integrations), shadcn form components installed (form, select, switch, checkbox, alert-dialog, sonner, label, popover, accordion, progress), `<Toaster />` in providers.
+**Addresses:** Architecture foundation — Pitfall 10 (mutation pattern established correctly from the start).
+**Avoids:** Type inference errors cascading across all subsequent phases.
 
-### Phase 2: Frontend Foundation (Types, Hook, Page Shell)
-**Rationale:** TypeScript types and the data-fetching hook must exist before any graph component can render -- TypeScript compilation fails without them. The page shell at `/data-model` with the sidebar nav link can be verified as navigable with a loading state before graph rendering is built, giving an early integration checkpoint.
-**Delivers:** TypeScript interfaces (`DataModelNode`, `DataModelEdge`, `DataModelGraphResponse`), `useDataModelGraph()` react-query hook, navigable `/data-model` page with loading/error/empty states, sidebar nav entry.
-**Uses:** Install `@xyflow/react` and `@dagrejs/dagre`; add React Flow UI base-node component via shadcn CLI.
+### Phase 2: Dashboard Home Page
+**Rationale:** Highest visibility quick win. Read-only (no mutations needed), so it validates the existing data layer and gives immediate product value. Replaces the bare root redirect that currently defines the "portal" experience.
+**Delivers:** Dashboard at `/` with stat cards, sync health overview, recent activity feed, quick action CTAs, blueprint breakdown chart; Home nav link added to sidebar.
+**Addresses:** Dashboard features from FEATURES.md.
+**Avoids:** Pitfall 3 (N+1 queries — confirm data sourcing from `/api/v1/blueprints/graph` before building); Pitfall 14 (over-polling — set `staleTime: 60000`, `refetchInterval: 60000` from day one).
 
-### Phase 3: Core Graph Rendering
-**Rationale:** The graph canvas is the central feature; all subsequent work (side panel, controls, polish) depends on visible, clickable nodes. Dagre layout and edge rendering are included here because they are structurally entangled with the node rendering.
-**Delivers:** `DataModelGraph` component with custom `BlueprintNode` (rounded rect, icon, title, entity count badge), color-coded nodes from deterministic hash palette, dagre hierarchical layout (stable positions, no jitter), labeled directed edges with single/many cardinality indicators, dark/light theme support via CSS variables.
-**Implements:** React Flow + Dagre integration pattern; Blueprint color system; edge label markers.
-**Avoids:** Force layout jitter (dagre computes stable positions, React Flow renders them statically).
+### Phase 3: Search Page
+**Rationale:** Low risk and low complexity since all search logic already exists in the Cmd+K dialog. Promotes a key capability from a hidden keyboard shortcut to a discoverable full page.
+**Delivers:** `/search` route with URL-encoded state, blueprint type facet, property-based filters (scoped to selected blueprint, max 5-7 visible), structured/semantic mode toggle, paginated results with relevance score badges on semantic results.
+**Addresses:** Dedicated search page and semantic relevance scoring from FEATURES.md.
+**Avoids:** Pitfall 6 (mode confusion — unified result rendering, one result list, not two); Pitfall 11 (filter overload — scope to selected blueprint); Pitfall 12 (URL state — use `useSearchParams` from day one).
 
-### Phase 4: Interactions and Side Panel
-**Rationale:** Click-to-select and the detail side panel complete the table-stakes interaction model. These depend on a working graph (Phase 3). Zoom controls and click-through to the catalog are included here because they complete the user journey without adding structural complexity.
-**Delivers:** Click-to-select with visual highlight, `DataModelSidePanel` (blueprint title/icon/description/entity count/relations list), close/dismiss, fit-to-view and zoom controls, click-through from side panel to filtered catalog view for the selected blueprint type.
-**Avoids:** Sheet portal overlapping graph canvas (use conditional div with CSS transition); extra API calls on node click (graph response data is sufficient for the panel).
+### Phase 4: Blueprint Management
+**Rationale:** Must precede entity management because entity forms are driven by blueprint schemas. Establishes the `useMutation` + `invalidateQueries` pattern that entity and integration phases reuse. The property editor is the hardest UI component in the milestone.
+**Delivers:** `/settings/blueprints` list + create/edit/delete; property editor with `useFieldArray`; relation editor with cycle detection warning for CASCADE; schema change dry-run preview before save; Settings nav group in sidebar; automatic sidebar blueprint list updates via query invalidation.
+**Addresses:** Blueprint management features and schema change dry-run differentiator from FEATURES.md.
+**Avoids:** Pitfall 4 (dry-run required before save — non-negotiable); Pitfall 9 (circular relation cycle detection); Pitfall 13 (unsaved changes warning + route interception).
 
-### Phase 5: Polish and Differentiators
-**Rationale:** Additive enhancements once core graph and interactions are verified working end-to-end. None block launch.
-**Delivers:** Minimap (`<MiniMap>` from React Flow, trivial to add), full-bleed layout fix (negative margin to counteract `p-6` from `layout.tsx`), animated edge hover effects, color legend/key auto-generated from palette.
+### Phase 5: Entity Management
+**Rationale:** Depends on Phase 4 being complete — entity forms are generated from blueprint schemas and reuse property editor patterns. This is the single highest-complexity UI feature in the milestone.
+**Delivers:** Dynamic entity create/edit forms at `/catalog/[blueprintId]/new` and `.../edit`; `buildZodSchema()` utility generating Zod validators from `PropertyDefinition`; `DynamicField` component registry covering all type+format combinations; relation assignment via entity combobox picker; inline 422 error mapping to form fields; Edit/Delete actions on entity detail header.
+**Addresses:** Entity management features from FEATURES.md.
+**Avoids:** Pitfall 1 (schema drift — include `blueprint.updated_at` in payload, handle 409 Conflict with schema diff); Pitfall 5 (component registry before individual widgets); Pitfall 7 (server is source of truth; parse 422 errors and map to fields); Pitfall 16 (owner picker with autocomplete).
+
+### Phase 6: Integration Management
+**Rationale:** Most isolated feature — no other feature depends on it. Benefits from mutation patterns established in Phases 4-5. Requires the most new code (full new API layer, types, hooks, 7 components).
+**Delivers:** `/settings/integrations` list with sync health badges; create/edit/delete forms with connector-specific credential fields; full + incremental sync trigger buttons; sync run history table with cursor pagination and time-range filter; mapping configuration view; sync health data wired back into dashboard.
+**Addresses:** Integration management features from FEATURES.md.
+**Avoids:** Pitfall 2 (write-only credential pattern — separate Update Credential action, immediate state clear); Pitfall 8 (sync run history paginated and time-filtered from day one).
 
 ### Phase Ordering Rationale
 
-- Backend endpoint first because the data contract (response shape) is shared by all frontend components; building frontend first means types become assumptions that may not match reality.
-- Types and hook before rendering because TypeScript fails to compile without them; isolating this in its own phase makes failures easy to diagnose.
-- Core graph before interactions because the side panel and controls are meaningless without visible, clickable nodes.
-- Polish last because it is purely additive -- each earlier phase is independently shippable and demonstrable.
+- Phase 1 before all others: types and API clients are compile-time dependencies; form primitives are runtime dependencies for all management UIs.
+- Phases 2-3 before Phases 4-6: both are read-only and validate the data layer before introducing mutation complexity; dashboard has highest business visibility.
+- Phase 4 (blueprint management) strictly before Phase 5 (entity management): entity forms are schema-driven — they cannot be built until blueprint schema management is complete and tested.
+- Phase 6 (integrations) last: maximum independence; benefits from patterns established in Phases 4-5; sync run polling pattern (Pattern 6) can be verified against the live backend independently.
 
 ### Research Flags
 
-No phases require `/gsd:research-phase` -- this milestone's research is comprehensive and implementation-ready, verified against the actual codebase.
+Phases likely needing deeper research during planning:
+- **Phase 2 (Dashboard):** Confirm `/api/v1/blueprints/graph` response shape covers all 5 dashboard widget data needs. If `recent entities` data is missing from available endpoints, a new lightweight backend endpoint is required — flag this as a backend task at the start of Phase 2.
+- **Phase 5 (Entity Management):** The `user`/`team` format entity-reference pickers require catalog search integration — research the entity combobox pattern against the existing search API and existing Cmd+K component before building `DynamicField`.
 
-Phases with standard patterns (deep research not needed):
-- **Phase 1 (Backend endpoint):** Standard FastAPI route + SQLAlchemy GROUP BY query; existing router file has the same pattern.
-- **Phase 2 (Types/Hook/Shell):** Standard react-query hook + Next.js page; existing hooks in the codebase are direct templates.
-- **Phase 3 (Graph rendering):** React Flow + Dagre integration pattern is fully documented in ARCHITECTURE.md with working code samples verified against React Flow docs.
-- **Phase 4 (Interactions):** Standard React state lifting + conditional rendering; no novel patterns required.
-- **Phase 5 (Polish):** React Flow built-in components (MiniMap, Controls) require minimal configuration.
+Phases with standard patterns (skip research-phase):
+- **Phase 1 (Foundation):** File creation and package installation — no research needed.
+- **Phase 3 (Search Page):** All search logic exists in `search-command.tsx`; this is a promotion and extension, not new territory.
+- **Phase 4 (Blueprint Management):** CRUD form patterns are well-established with react-hook-form + zod. Dry-run endpoint is documented and tested.
+- **Phase 6 (Integration Management):** Standard CRUD + polling pattern; `refetchInterval` with conditional stop is a documented TanStack Query pattern.
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | Both packages verified on npm (published within days of research); React 19 + Next.js 15 compatibility confirmed by React Flow UI announcement; dagre v3.0.0 API verified as identical to legacy 0.8.x |
-| Features | HIGH | Directly mapped against Port.io Builder page docs and Backstage catalog graph plugin; all existing API response fields verified against live codebase; single missing endpoint (entity count) clearly identified |
-| Architecture | HIGH | All integration points verified against actual `frontend/src/` and `backend/src/context_lake/` files; existing patterns (react-query config, sidebar nav, proxy rewrite) confirmed working and reusable |
-| Pitfalls | HIGH | Milestone-specific pitfalls verified against codebase; broader IDP pitfalls sourced from Port.io industry reports, Neo4j official modeling guides, and PostgreSQL JSONB performance literature |
+| Stack | HIGH | All 3 new npm packages verified against current releases (March-April 2026). react-hook-form v7/v8 split is clear — stay on v7. Zod experimental API risk is documented with a concrete mitigation (manual mapping utility). |
+| Features | HIGH | Based on direct analysis of Port.io, Backstage, Cortex.io, and OpsLevel reference platforms, plus the existing backend API surface. Feature list maps 1:1 to verified backend endpoints. |
+| Architecture | HIGH | Primary source is the existing codebase — all integration points verified against real file paths, API schemas, and router files. No assumptions about what the codebase contains. |
+| Pitfalls | HIGH | 16 pitfalls documented with prevention strategies. Most are derived from real codebase constraints (existing schema shapes, API response formats) and validated community patterns (TanStack Query docs, credential security literature). |
 
 **Overall confidence:** HIGH
 
 ### Gaps to Address
 
-- **Blueprint `color` field:** Research recommends client-side deterministic color assignment for MVP. If users need customizable blueprint colors, this requires a new optional field on the blueprint schema and an Alembic migration. Flag for a future milestone.
-- **Node position persistence:** Explicitly deferred. If early users report frustration with layout resetting on page refresh, localStorage persistence is a 30-minute addition; backend persistence requires a new API endpoint.
-- **Blueprint count growth:** Architecture assumes 5-50 blueprints. If the catalog grows beyond 100 blueprint types, dagre layout may produce an unnavigable diagram and a minimap or clustering approach would be needed. Not expected at current project scale.
-- **Supernode entity count badges:** If a blueprint type accumulates 10K+ entities, the badge display needs truncation logic (e.g., "12K entities"). Minor but worth noting before launch.
+- **Recent activity endpoint:** `GET /api/v1/entities/recent` may not exist. Workaround is using the search endpoint with `sort=updated_at`, but this needs verification during Phase 2 planning.
+- **Integration list response shape normalization:** Backend returns `{ data: [...], cursor: ... }` instead of the standard `{ items: [...], next_cursor: ..., has_more: ... }` pattern. The API client must normalize this. Verify actual response shape before building hooks.
+- **Zod `z.fromJSONSchema()` stability:** Marked experimental in Zod 4. The manual `blueprintSchemaToZod()` utility must be built as the primary approach — not a fallback.
+- **`user`/`team` format entity-reference pickers:** Need the catalog search API as a lookup. The interaction model (combobox, minimum query length, debounce timing) needs design before Phase 5 implementation. The existing Cmd+K dialog is the closest reference pattern.
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- [@xyflow/react on npm](https://www.npmjs.com/package/@xyflow/react) -- v12.10.2, published March 2026; React 19 + Tailwind 4 compatibility confirmed
-- [@dagrejs/dagre on npm](https://www.npmjs.com/package/@dagrejs/dagre) -- v3.0.0, published March 2026; API compatibility with legacy dagre verified
-- [React Flow layouting guide](https://reactflow.dev/learn/layouting/layouting) -- dagre vs ELK vs d3 bundle size comparison
-- [React Flow dagre example](https://reactflow.dev/examples/layout/dagre) -- integration pattern with `@dagrejs/dagre`
-- [React Flow UI components](https://reactflow.dev/ui) -- BaseNode, shadcn/ui + Tailwind 4 integration; React 19 compatibility
-- [Port.io Data Model docs](https://docs.port.io/build-your-software-catalog/customize-integrations/configure-data-model/) -- blueprint graph design reference
-- [Port.io Blueprint Entity Count API](https://docs.port.io/api-reference/get-a-blueprints-entity-count/) -- entity count endpoint pattern
-- Codebase inspection (2026-03-31) -- all file paths, hook patterns, proxy config, sidebar structure verified against `frontend/src/` and `backend/src/context_lake/`
+- Existing codebase — all architecture findings verified against real files (`blueprints/router.py`, `entities/router.py`, `integrations/router.py`, `lib/types/`, `lib/hooks/`, `lib/api/`)
+- [react-hook-form npm](https://www.npmjs.com/package/react-hook-form) — v7.72.0 latest stable; v8.0.0-beta.1 not production-ready
+- [@hookform/resolvers npm](https://www.npmjs.com/package/@hookform/resolvers) — v5.2.2
+- [zod npm](https://www.npmjs.com/package/zod) — v3.25.x with zod/v4 subpath
+- [recharts npm](https://www.npmjs.com/package/recharts) — v3.8.1, March 2026
+- [shadcn/ui Form component](https://ui.shadcn.com/docs/forms/react-hook-form) — built on react-hook-form + zod
+- [shadcn/ui Chart component](https://ui.shadcn.com/docs/components/radix/chart) — built on Recharts v3
+- [TanStack Query Mutations docs](https://tanstack.com/query/latest/docs/framework/react/guides/mutations) — mutation + invalidation patterns
+- [TanStack Query Request Waterfalls](https://tanstack.com/query/v5/docs/react/guides/request-waterfalls) — N+1 query prevention
 
 ### Secondary (MEDIUM confidence)
-- [Backstage Catalog Graph Plugin](https://roadie.io/backstage/plugins/catalog-graph/) -- feature set comparison for data model visualization
-- [Graph Visualization UX Best Practices](https://cambridge-intelligence.com/graph-visualization-ux-how-to-avoid-wrecking-your-graph-visualization/) -- progressive disclosure, information overload prevention
-- [Port.io State of Internal Developer Portals 2025](https://www.port.io/state-of-internal-developer-portals) -- adoption failure patterns, stale catalog syndrome (broader IDP context)
-- [Neo4j Graph Modeling Pitfalls](https://neo4j.com/blog/graph-data-science/data-modeling-pitfalls/) -- supernode prevention (broader IDP context)
-- [PostgreSQL JSONB GIN Index Performance](https://pganalyze.com/blog/gin-index) -- expression index patterns (broader IDP context)
+- [Port.io Dashboard docs](https://docs.port.io/customize-pages-dashboards-and-plugins/page/dashboard-page/) — feature expectations for dashboard home
+- [Port.io Blueprint Setup docs](https://docs.port.io/build-your-software-catalog/customize-integrations/configure-data-model/setup-blueprint/) — property/relation editor patterns
+- [Port.io Self-Service Action Forms](https://docs.port.io/actions-and-automations/create-self-service-experiences/setup-ui-for-action/) — dynamic form generation reference
+- [Backstage Search docs](https://backstage.io/docs/features/search/getting-started/) — search page UX patterns
+- [Backstage Catalog Customization](https://backstage.io/docs/features/software-catalog/catalog-customization/) — faceted filter patterns
+- [react-hook-form useFieldArray](https://www.react-hook-form.com/api/usefieldarray/) — dynamic field management
+- [Credential Leakage in Frontend Code (Cremit)](https://www.cremit.io/blog/credential-leakage-risks-hiding-in-frontend-code) — write-only credential pattern rationale
+- [Faceted Search Best Practices (Fact-Finder)](https://www.fact-finder.com/blog/faceted-search/) — 5-7 facets guideline
 
-### Tertiary (LOW confidence)
-- [elkjs on npm](https://www.npmjs.com/package/elkjs) -- v0.11.1; bundle size used to reject ELK for this use case (~1.45MB gzipped)
+### Tertiary (LOW confidence — needs validation during implementation)
+- [Zod 4 JSON Schema docs](https://zod.dev/json-schema) — `z.fromJSONSchema()` marked experimental; manual mapping preferred
+- [Building Dynamic Forms in React (Smashing Magazine, 2026)](https://www.smashingmagazine.com/2026/03/building-dynamic-forms-react-next-js/) — dynamic form generation patterns
+- [react-jsonschema-form v6.x](https://github.com/rjsf-team/react-jsonschema-form) — reference implementation for JSON schema to React form mapping; evaluated but not adopted
 
 ---
-*Research completed: 2026-03-31*
+*Research completed: 2026-04-01*
 *Ready for roadmap: yes*

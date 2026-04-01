@@ -1,530 +1,729 @@
-# Architecture Research: Blueprint-Level Data Model Graph
+# Architecture Patterns
 
-**Domain:** Graph UI integration into existing Next.js + FastAPI Internal Developer Portal
-**Researched:** 2026-03-31
+**Domain:** Self-service portal UI features for Internal Developer Portal (v1.3)
+**Researched:** 2026-04-01
 **Confidence:** HIGH (all integration points verified against existing codebase)
 
-## System Overview
+## Existing Architecture Summary
+
+The frontend is a Next.js 15 App Router application with a clean, consistent layered architecture:
 
 ```
-                          EXISTING                                    NEW
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                              Next.js App Router                                 │
-│                                                                                 │
-│  ┌──────────────────────┐   ┌───────────────────────────────────────────────┐   │
-│  │  /catalog (existing) │   │  /data-model (NEW page)                       │   │
-│  │  ┌────────────────┐  │   │  ┌──────────────────┐  ┌──────────────────┐  │   │
-│  │  │ Entity Table   │  │   │  │ Graph Canvas     │  │ Side Panel       │  │   │
-│  │  │ Entity Cards   │  │   │  │ (react-force-    │  │ (blueprint detail │  │   │
-│  │  └────────────────┘  │   │  │  graph-2d)       │  │  + relations)    │  │   │
-│  │  ┌────────────────┐  │   │  └──────────────────┘  └──────────────────┘  │   │
-│  │  │ Entity Detail  │  │   │  ┌──────────────────┐                        │   │
-│  │  │  > Graph Tab   │  │   │  │ Controls Bar     │                        │   │
-│  │  │   (entity-lvl) │  │   │  │ (zoom, reset,    │                        │   │
-│  │  └────────────────┘  │   │  │  layout toggle)  │                        │   │
-│  └──────────────────────┘   └───────────────────────────────────────────────┘   │
-│                                                                                 │
-│  ┌─────────────────────────────────────────────────────────────────────────┐    │
-│  │  Shared: hooks/ (useBlueprints, NEW useDataModelGraph)                  │    │
-│  │  Shared: lib/api/ (blueprints.ts, graph.ts, NEW data-model.ts)          │    │
-│  │  Shared: lib/types/ (blueprint.ts, NEW data-model.ts)                   │    │
-│  └─────────────────────────────────────────────────────────────────────────┘    │
-├─────────────────────────────────────────────────────────────────────────────────┤
-│                        Next.js Rewrite Proxy (/api/v1/* -> :8000)               │
-├─────────────────────────────────────────────────────────────────────────────────┤
-│                              FastAPI Backend                                    │
-│  ┌──────────────────────┐   ┌───────────────────────────────────────────────┐   │
-│  │  EXISTING routers    │   │  NEW endpoint                                 │   │
-│  │  /api/v1/blueprints  │   │  GET /api/v1/blueprints/graph                 │   │
-│  │  /api/v1/graph/*     │   │  (aggregates blueprint + relation + counts)   │   │
-│  │  /api/v1/entities    │   │                                               │   │
-│  └──────────────────────┘   └───────────────────────────────────────────────┘   │
-├─────────────────────────────────────────────────────────────────────────────────┤
-│  ┌───────────┐  ┌───────────┐                                                  │
-│  │ PostgreSQL │  │  Neo4j    │  (data sources -- no schema changes needed)      │
-│  └───────────┘  └───────────┘                                                  │
-└─────────────────────────────────────────────────────────────────────────────────┘
+app/                          # File-based routing (pages)
+components/{feature}/         # Feature-scoped components
+components/ui/                # shadcn/ui primitives (20 installed)
+components/layout/            # Shell: sidebar, topbar
+lib/api/                      # Thin API client functions (fetch wrappers)
+lib/hooks/                    # React Query hooks (one per domain)
+lib/types/                    # TypeScript interfaces matching backend Pydantic schemas
+lib/utils/                    # Shared utilities
 ```
 
-## Component Responsibilities
+**Established patterns:**
+- `apiClient<T>(path, options)` -- single fetch wrapper with auth token injection
+- Read-only hooks: `useQuery` for single items, `useInfiniteQuery` for paginated lists
+- Pages are `"use client"` with hooks for data fetching; no Server Components for data
+- shadcn/ui components copied into `components/ui/` (not npm dependency)
+- Sidebar nav driven by `navItems` array + blueprint list from `useBlueprints()`
+- Root layout: `Providers > TooltipProvider > SidebarProvider > AppSidebar + SidebarInset`
+- API proxy via Next.js rewrites: `/api/v1/*` -> `localhost:8000/api/v1/*`
 
-### New Components (to build)
+**What exists today (read-only):**
+- `/catalog` -- entity list with blueprint filter, table/card toggle, cursor pagination
+- `/catalog/[blueprintId]/[identifier]` -- entity detail with properties/relations/graph tabs
+- `/data-model` -- blueprint relationship graph visualization
+- Cmd+K search dialog (semantic + structured modes)
+- Root `/` redirects to `/catalog`
 
-| Component | Responsibility | Location |
-|-----------|----------------|----------|
-| `DataModelPage` | Page shell: fetches data, manages selected-node state, orchestrates layout | `frontend/src/app/data-model/page.tsx` |
-| `DataModelGraph` | Canvas rendering: blueprint nodes as rounded rects, relation edges with labels | `frontend/src/components/data-model/data-model-graph.tsx` |
-| `DataModelSidePanel` | Shows selected blueprint detail: properties, relations, entity count | `frontend/src/components/data-model/side-panel.tsx` |
-| `DataModelControls` | Zoom in/out, reset view, layout toggle (force vs hierarchical) | `frontend/src/components/data-model/controls.tsx` |
-| `useDataModelGraph` hook | react-query wrapper for the new endpoint | `frontend/src/lib/hooks/use-data-model.ts` |
-| API client function | `fetchDataModelGraph()` | `frontend/src/lib/api/data-model.ts` |
-| TypeScript types | `DataModelNode`, `DataModelEdge`, `DataModelGraphResponse` | `frontend/src/lib/types/data-model.ts` |
-| Backend endpoint | Aggregates blueprints + relations + entity counts into graph-ready shape | `backend/src/context_lake/blueprints/router.py` (new route) |
+**What does NOT exist (needed for v1.3):**
+- Any mutation hooks (no `useMutation` anywhere in the codebase)
+- Any form components (no Form, Select, Switch, Checkbox, AlertDialog in shadcn/ui)
+- Any dashboard/home page (root redirects to catalog)
+- Any dedicated search page (only Cmd+K dialog)
+- Any management UIs for blueprints, entities, or integrations
+- No toast/notification system for mutation feedback
+- No integration API client functions on the frontend
 
-### Modified Components (existing, need changes)
+## Recommended Architecture
 
-| Component | Change | Why |
-|-----------|--------|-----|
-| `app-sidebar.tsx` | Add "Data Model" nav item with `GitBranch` or `Network` icon | Navigation entry point |
-| `BlueprintResponse` schema (backend) | No change needed -- relations already include target, many, title | Existing response already has what we need |
+### New Pages (App Router)
 
-### Unchanged Components
+| Route | Purpose | Key Data |
+|-------|---------|----------|
+| `/` (replace redirect) | Dashboard home | Aggregate stats, recent activity, sync health |
+| `/search` | Dedicated search page | Faceted filters, mode toggle, paginated results |
+| `/settings/blueprints` | Blueprint list + management | CRUD operations |
+| `/settings/blueprints/new` | Blueprint creation form | Schema editor, relation editor |
+| `/settings/blueprints/[identifier]/edit` | Blueprint edit form | Schema change dry-run |
+| `/settings/integrations` | Integration list + management | Status, sync triggers |
+| `/settings/integrations/new` | Integration creation form | Connector config, credentials |
+| `/settings/integrations/[identifier]` | Integration detail | Config, mappings, sync history |
+| `/catalog/[blueprintId]/new` | Entity creation form | Dynamic form from blueprint schema |
+| `/catalog/[blueprintId]/[identifier]/edit` | Entity edit form | Dynamic form from blueprint schema |
 
-| Component | Why Unchanged |
-|-----------|---------------|
-| `graph-tab.tsx` (entity-level) | Completely separate concern: entity traversal vs blueprint schema |
-| `lib/api/graph.ts` | Entity-level graph API -- different endpoint, different data shape |
-| `lib/types/graph.ts` | Entity traversal types -- no overlap with blueprint graph types |
-| All `lib/api/entities.ts`, `search.ts` | Unrelated data paths |
+**Routing rationale:** Management pages go under `/settings/` to separate admin-level operations from catalog browsing. Entity create/edit stays under `/catalog/` because it is a natural extension of the browsing flow. This mirrors Port.io's UX pattern where data model and integration management live in settings, but entity CRUD is inline with the catalog.
 
-## Recommended File Structure (New Files Only)
+### Component Boundaries
 
-```
-frontend/src/
-├── app/
-│   └── data-model/
-│       └── page.tsx                    # Page component (NEW)
-├── components/
-│   └── data-model/
-│       ├── data-model-graph.tsx        # Canvas graph with custom node rendering (NEW)
-│       ├── side-panel.tsx              # Selected blueprint detail panel (NEW)
-│       ├── controls.tsx                # Zoom/reset/layout controls (NEW)
-│       └── node-renderer.ts           # Canvas drawing functions for nodes (NEW)
-├── lib/
-│   ├── api/
-│   │   └── data-model.ts              # API client for /blueprints/graph (NEW)
-│   ├── hooks/
-│   │   └── use-data-model.ts          # react-query hook (NEW)
-│   └── types/
-│       └── data-model.ts              # TypeScript interfaces (NEW)
+| Component | Responsibility | Communicates With |
+|-----------|---------------|-------------------|
+| **Dashboard** | | |
+| `dashboard/stat-card.tsx` | Single metric display (count, label, icon) | Props only |
+| `dashboard/stats-grid.tsx` | Grid of stat cards for entity/blueprint counts | `useDashboardStats()` |
+| `dashboard/recent-activity.tsx` | Recent entity changes list | `useRecentEntities()` |
+| `dashboard/sync-health.tsx` | Integration sync status summary | `useIntegrations()` |
+| `dashboard/quick-actions.tsx` | CTA buttons to common actions | Router navigation |
+| **Search Page** | | |
+| `search/search-page-filters.tsx` | Faceted filter sidebar (blueprint type, property filters) | Parent state via props |
+| `search/search-mode-toggle.tsx` | Semantic vs structured toggle | Parent state via props |
+| `search/search-results-list.tsx` | Paginated results with entity cards | `useSearchEntities()`, `useSemanticSearch()` |
+| **Blueprint Management** | | |
+| `blueprints/blueprint-list.tsx` | Table of blueprints with actions column | `useBlueprints()` |
+| `blueprints/blueprint-form.tsx` | Create/edit form shell | `useCreateBlueprint()`, `useUpdateBlueprint()` |
+| `blueprints/property-editor.tsx` | Add/edit/remove properties from schema | Parent form state via `useFieldArray` |
+| `blueprints/relation-editor.tsx` | Add/edit/remove relations | Parent form state, `useBlueprints()` for target picker |
+| `blueprints/schema-change-preview.tsx` | Dry-run impact display before applying edits | `useBlueprintDryRun()` |
+| `blueprints/delete-blueprint-dialog.tsx` | Confirm deletion with AlertDialog | `useDeleteBlueprint()` |
+| **Entity Management** | | |
+| `entities/entity-form.tsx` | Dynamic form driven by blueprint schema | `useCreateEntity()`, `useUpdateEntity()` |
+| `entities/dynamic-field.tsx` | Renders correct input based on property type/format | Props (type, format, value, onChange) |
+| `entities/owner-field.tsx` | Multi-value owner input | Props |
+| `entities/delete-entity-dialog.tsx` | Confirm entity deletion | `useDeleteEntity()` |
+| **Integration Management** | | |
+| `integrations/integration-list.tsx` | Table of integrations with status indicators | `useIntegrations()` |
+| `integrations/integration-form.tsx` | Create/edit integration config | `useCreateIntegration()`, `useUpdateIntegration()` |
+| `integrations/connector-type-picker.tsx` | Select connector type (gitlab, github, kubernetes) | Props |
+| `integrations/credentials-form.tsx` | Connector-specific credential inputs | Parent form state |
+| `integrations/sync-controls.tsx` | Trigger full/incremental sync buttons | `useTriggerSync()` |
+| `integrations/sync-run-history.tsx` | Table of past sync runs with status badges | `useSyncRuns()` |
+| `integrations/mapping-editor.tsx` | View/edit JQ mappings for integration | `useMappings()` |
 
-backend/src/context_lake/blueprints/
-└── router.py                           # Add GET /api/v1/blueprints/graph (MODIFIED)
-```
+### Data Flow
 
-### Structure Rationale
-
-- **`app/data-model/`**: Top-level route (`/data-model`) -- not nested under `/settings/` because this is a primary navigation feature, not a configuration page. Port.io puts it at `/settings/data-model` but their settings section is first-class navigation. For Context Lake, a top-level route is simpler and matches the existing flat routing (`/catalog`, `/search`).
-- **`components/data-model/`**: Follows existing pattern (`components/catalog/`, `components/entity/`, `components/search/`). Keeps data-model graph components isolated from entity-level graph.
-- **`lib/api/data-model.ts`**: Separate from `blueprints.ts` and `graph.ts` because the data shape is distinct -- an aggregated graph projection, not raw CRUD or entity traversal.
-- **`node-renderer.ts`**: Extracted from the graph component because Canvas drawing logic for rounded rectangles with icons, text, and counts is complex enough to warrant its own file. The existing `graph-tab.tsx` embeds its simple circle renderer inline, but the data model nodes are significantly more complex.
-
-## Architectural Patterns
-
-### Pattern 1: Dedicated Aggregation Endpoint
-
-**What:** A single backend endpoint (`GET /api/v1/blueprints/graph`) that returns all blueprints with their relations and entity counts pre-aggregated, shaped for graph rendering.
-
-**Why not compose on the frontend:** The existing `listBlueprints()` returns paginated results and does not include entity counts. Building the graph would require: (1) depaginating all blueprints, (2) N+1 queries for entity counts, (3) client-side relation deduplication. A server-side aggregation is a single SQL query with a LEFT JOIN + GROUP BY.
-
-**Backend response shape:**
-
-```python
-# In blueprints/router.py -- new endpoint
-class DataModelNode(BaseModel):
-    identifier: str
-    title: str
-    icon: str | None
-    description: str | None
-    entity_count: int
-    color: str | None = None  # Optional -- frontend can assign from palette
-
-class DataModelEdge(BaseModel):
-    source: str          # source blueprint identifier
-    target: str          # target blueprint identifier
-    relation_id: str     # relation key name
-    title: str           # human-readable relation name
-    many: bool           # single vs many cardinality
-    required: bool
-
-class DataModelGraphResponse(BaseModel):
-    nodes: list[DataModelNode]
-    edges: list[DataModelEdge]
-```
-
-**Backend implementation approach:**
-
-```python
-@router.get("/graph", response_model=DataModelGraphResponse)
-async def get_blueprint_graph(
-    service: BlueprintService = Depends(get_blueprint_service),
-):
-    """Return all blueprints and their relations as a graph structure."""
-    # Fetch all blueprints (no pagination -- blueprint count is small, ~20-50 max)
-    blueprints, _ = await service.list(cursor=None, limit=1000)
-
-    # Batch-fetch entity counts (single query with GROUP BY)
-    counts = await service.repo.session.execute(
-        select(EntityModel.blueprint_id, func.count())
-        .group_by(EntityModel.blueprint_id)
-    )
-    count_map = dict(counts.all())
-
-    nodes = []
-    edges = []
-    for bp in blueprints:
-        nodes.append(DataModelNode(
-            identifier=bp.identifier,
-            title=bp.title,
-            icon=bp.icon,
-            description=bp.description,
-            entity_count=count_map.get(bp.identifier, 0),
-        ))
-        # Extract forward relations (skip reverse/auto-generated)
-        for rel_key, rel_def in bp.relations.items():
-            if isinstance(rel_def, dict) and rel_def.get("_reverse_of"):
-                continue  # Skip auto-generated reverse relations
-            target = rel_def.get("target") if isinstance(rel_def, dict) else rel_def.target
-            edges.append(DataModelEdge(
-                source=bp.identifier,
-                target=target,
-                relation_id=rel_key,
-                title=rel_def.get("title", rel_key) if isinstance(rel_def, dict) else rel_def.title,
-                many=rel_def.get("many", False) if isinstance(rel_def, dict) else rel_def.many,
-                required=rel_def.get("required", False) if isinstance(rel_def, dict) else rel_def.required,
-            ))
-
-    return DataModelGraphResponse(nodes=nodes, edges=edges)
-```
-
-**Key decision: Filter out reverse relations.** The existing relation system auto-generates reverse relations (marked with `_reverse_of` and `_source_blueprint` fields). If included, every edge would appear twice. The graph should only show forward relations with directional arrows.
-
-### Pattern 2: Page-Level State with Lifted Selection
-
-**What:** The `DataModelPage` component owns `selectedBlueprintId` state and passes it down to both the graph (for highlighting) and the side panel (for detail display).
-
-**Why:** This is the simplest pattern that avoids prop-drilling issues (only 1 level deep) and doesn't require a context or state management library. The existing codebase uses no global state beyond react-query cache -- keep it consistent.
+#### Current (Read-Only)
 
 ```
-DataModelPage (owns selectedBlueprintId state)
-├── DataModelControls (receives callbacks for zoom/reset)
-├── DataModelGraph (receives selectedId, calls onSelectNode)
-└── DataModelSidePanel (receives selectedId, fetches detail via react-query)
+Page -> useQuery hook -> API client fn -> fetch(/api/v1/...) -> FastAPI
+                                                                    |
+Page <- React Query cache <- response JSON <-----------------------+
 ```
 
-**Example:**
+#### New (Read + Write)
+
+```
+Form Component -> useMutation hook -> API client fn -> fetch(POST/PUT/DELETE) -> FastAPI
+       |                  |                                                         |
+       |                  +-- onSuccess: invalidateQueries() ---------------------->+
+       |                  +-- onSuccess: toast("Created successfully")
+       |                  +-- onError: toast.error(error.message)
+       |
+Form state <-- react-hook-form (useForm) <-- defaultValues from useQuery
+```
+
+**Key addition: Mutation + Invalidation pattern.** Every write operation invalidates the relevant query cache so list views update immediately without manual refetching. The sidebar blueprint list updates automatically because it uses the same `["blueprints"]` query key.
+
+### New API Client Functions
+
+**File: `lib/api/blueprints.ts` (extend existing -- add 3 functions)**
 
 ```typescript
-// data-model/page.tsx
-"use client";
+export async function createBlueprint(data: BlueprintCreate): Promise<BlueprintResponse> {
+  return apiClient<BlueprintResponse>("/blueprints", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
 
-import { useState, useCallback } from "react";
-import { useDataModelGraph } from "@/lib/hooks/use-data-model";
-import { DataModelGraph } from "@/components/data-model/data-model-graph";
-import { DataModelSidePanel } from "@/components/data-model/side-panel";
-import { DataModelControls } from "@/components/data-model/controls";
+export async function updateBlueprint(
+  identifier: string, data: BlueprintUpdate, dryRun?: boolean
+): Promise<BlueprintResponse | SchemaChangeResponse> {
+  const qs = dryRun ? "?dry_run=true" : "";
+  return apiClient(`/blueprints/${identifier}${qs}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
 
-export default function DataModelPage() {
-  const { data, isLoading } = useDataModelGraph();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+export async function deleteBlueprint(identifier: string): Promise<void> {
+  return apiClient(`/blueprints/${identifier}`, { method: "DELETE" });
+}
+```
 
-  const handleSelectNode = useCallback((id: string | null) => {
-    setSelectedId(id);
-  }, []);
+**File: `lib/api/entities.ts` (extend existing -- add 3 functions)**
 
-  const selectedNode = data?.nodes.find(n => n.identifier === selectedId);
+```typescript
+export async function createEntity(
+  blueprintId: string, data: EntityCreate
+): Promise<EntityResponse> {
+  return apiClient<EntityResponse>(`/blueprints/${blueprintId}/entities`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
 
-  return (
-    <div className="flex h-[calc(100vh-theme(spacing.12)-theme(spacing.12))] gap-0">
-      {/* Main graph area */}
-      <div className="relative flex-1">
-        <DataModelControls {/* zoom/reset refs */} />
-        <DataModelGraph
-          data={data}
-          selectedId={selectedId}
-          onSelectNode={handleSelectNode}
-          isLoading={isLoading}
-        />
-      </div>
-
-      {/* Collapsible side panel */}
-      {selectedNode && (
-        <DataModelSidePanel
-          node={selectedNode}
-          edges={data?.edges.filter(
-            e => e.source === selectedId || e.target === selectedId
-          ) ?? []}
-          onClose={() => setSelectedId(null)}
-        />
-      )}
-    </div>
+export async function updateEntity(
+  blueprintId: string, identifier: string, data: EntityUpdate
+): Promise<EntityResponse> {
+  return apiClient<EntityResponse>(
+    `/blueprints/${blueprintId}/entities/${identifier}`,
+    { method: "PUT", body: JSON.stringify(data) }
   );
 }
+
+export async function deleteEntity(
+  blueprintId: string, identifier: string
+): Promise<void> {
+  return apiClient(`/blueprints/${blueprintId}/entities/${identifier}`, {
+    method: "DELETE",
+  });
+}
 ```
 
-### Pattern 3: Canvas Custom Node Rendering (Existing Pattern, Extended)
+**File: `lib/api/integrations.ts` (NEW -- 12 functions)**
 
-**What:** Use react-force-graph-2d's `nodeCanvasObject` callback for custom node rendering, extending the existing pattern from `graph-tab.tsx` (which draws circles + labels) to draw rounded rectangles with icon, title, and entity count.
-
-**Why react-force-graph-2d:** Already in the dependency tree (`graph-tab.tsx` uses it), already dynamically imported with SSR disabled, team already has a working pattern. No new dependency needed.
-
-**Key difference from entity graph:** The entity-level `GraphTab` renders simple colored circles with text labels. The data model graph needs:
-- Rounded rectangle nodes (~160x70px) with colored left border
-- Icon area (emoji or first-letter badge) on the left
-- Blueprint title (bold) on the top right
-- Entity count (muted) below the title
-- Selected state (highlight border, subtle glow)
-
-**Canvas rendering extracted to `node-renderer.ts`:**
+Maps 1:1 to the backend `integrations/router.py` endpoints:
 
 ```typescript
-// components/data-model/node-renderer.ts
-export interface RenderableNode {
-  x?: number;
-  y?: number;
+export async function listIntegrations(cursor?: string, limit?: number): Promise<...>
+export async function getIntegration(identifier: string): Promise<IntegrationConfig>
+export async function createIntegration(data: IntegrationCreate): Promise<IntegrationConfig>
+export async function updateIntegration(identifier: string, data: IntegrationUpdate): Promise<IntegrationConfig>
+export async function deleteIntegration(identifier: string): Promise<void>
+export async function triggerFullSync(identifier: string): Promise<SyncTriggerResponse>
+export async function triggerIncrementalSync(identifier: string): Promise<SyncTriggerResponse>
+export async function listSyncRuns(identifier: string, cursor?: string, limit?: number): Promise<...>
+export async function getSyncRun(identifier: string, runId: string): Promise<SyncRun>
+export async function listMappings(identifier: string): Promise<MappingConfig[]>
+export async function createMapping(data: MappingCreate): Promise<MappingConfig>
+export async function deleteMapping(mappingId: string): Promise<void>
+```
+
+**Note on response shape:** The backend integration list endpoint returns `{ data: [...], cursor: ... }` instead of the standard `{ items: [...], next_cursor: ..., has_more: ... }` used by blueprint/entity endpoints. The API client function should normalize this to match the frontend `PaginatedResponse<T>` type for consistency.
+
+### New Type Definitions
+
+**File: `lib/types/integration.ts` (NEW)**
+
+```typescript
+export interface IntegrationConfig {
+  id: string;
   identifier: string;
   title: string;
-  icon: string | null;
-  entity_count: number;
-  color: string;
+  connector_type: string;
+  target_blueprint_id: string | null;
+  schedule: string | null;
+  enabled: boolean;
+  priority: number;
+  sync_state: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
 }
 
-export function drawBlueprintNode(
-  ctx: CanvasRenderingContext2D,
-  node: RenderableNode,
-  isSelected: boolean,
-  theme: "dark" | "light",
-) {
-  const w = 160, h = 64, r = 8;
-  const x = (node.x ?? 0) - w / 2;
-  const y = (node.y ?? 0) - h / 2;
+export interface IntegrationCreate {
+  identifier: string;
+  title: string;
+  connector_type: string;
+  target_blueprint_id?: string;
+  credentials?: Record<string, unknown>;
+  schedule?: string;
+  enabled?: boolean;
+  priority?: number;
+}
 
-  // Shadow for selected
-  if (isSelected) {
-    ctx.shadowColor = node.color;
-    ctx.shadowBlur = 12;
-  }
+export interface IntegrationUpdate {
+  title?: string;
+  credentials?: Record<string, unknown>;
+  schedule?: string;
+  enabled?: boolean;
+}
 
-  // Rounded rect background
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
-  ctx.fillStyle = theme === "dark" ? "#1f2937" : "#ffffff";
-  ctx.strokeStyle = isSelected ? node.color : (theme === "dark" ? "#374151" : "#e5e7eb");
-  ctx.lineWidth = isSelected ? 2 : 1;
-  ctx.fill();
-  ctx.stroke();
-  ctx.shadowBlur = 0;
+export interface SyncRun {
+  id: string;
+  integration_id: string;
+  status: string;  // "pending" | "running" | "completed" | "failed"
+  sync_type: string;  // "full" | "incremental"
+  started_at: string | null;
+  completed_at: string | null;
+  entities_processed: number;
+  entities_created: number;
+  entities_updated: number;
+  errors: Record<string, unknown>;
+  created_at: string;
+}
 
-  // Color accent bar on left
-  ctx.beginPath();
-  ctx.roundRect(x, y, 6, h, [r, 0, 0, r]);
-  ctx.fillStyle = node.color;
-  ctx.fill();
+export interface SyncTriggerResponse {
+  sync_run_id: string;
+  status: string;
+}
 
-  // Icon or letter badge
-  const icon = node.icon ?? node.title.charAt(0).toUpperCase();
-  ctx.font = "16px Inter, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = theme === "dark" ? "#e5e7eb" : "#374151";
-  ctx.fillText(icon, x + 24, y + h / 2);
+export interface MappingConfig {
+  id: string;
+  integration_id: string | null;
+  connector_type: string;
+  source_kind: string;
+  jq_expression: string;
+  target_blueprint_id: string | null;
+  sample_input: Record<string, unknown> | null;
+  sample_output: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+}
 
-  // Title
-  const label = node.title.length > 14 ? node.title.slice(0, 14) + "..." : node.title;
-  ctx.font = "bold 12px Inter, sans-serif";
-  ctx.textAlign = "left";
-  ctx.fillStyle = theme === "dark" ? "#f3f4f6" : "#111827";
-  ctx.fillText(label, x + 42, y + 24);
-
-  // Entity count
-  ctx.font = "11px Inter, sans-serif";
-  ctx.fillStyle = theme === "dark" ? "#9ca3af" : "#6b7280";
-  ctx.fillText(`${node.entity_count} entities`, x + 42, y + 42);
+export interface MappingCreate {
+  connector_type: string;
+  source_kind: string;
+  jq_expression: string;
+  integration_id?: string;
+  target_blueprint_id?: string;
+  sample_input?: Record<string, unknown>;
 }
 ```
 
-### Pattern 4: Edge Rendering with Relation Labels
-
-**What:** Use react-force-graph-2d's `linkCanvasObject` to draw edges with:
-- Directional arrows (source -> target)
-- Relation title label at midpoint
-- Cardinality indicator (optional: `1` or `*` at each end)
-
-**Trade-off:** `linkCanvasObject` replaces the default edge rendering entirely. The existing `graph-tab.tsx` uses default links with just `linkColor`. For the data model graph, labeled edges are essential -- you need to see "deploys_to", "owned_by" on the lines.
-
-## Data Flow
-
-### Blueprint Graph Data Flow
-
-```
-DataModelPage mounts
-    |
-    v
-useDataModelGraph() fires react-query
-    |
-    v
-fetchDataModelGraph() -> GET /api/v1/blueprints/graph
-    |
-    v
-Next.js rewrite proxy -> http://localhost:8000/api/v1/blueprints/graph
-    |
-    v
-Backend: SELECT all blueprints + LEFT JOIN entity counts + filter forward relations
-    |
-    v
-Response: { nodes: [...], edges: [...] }
-    |
-    v
-react-query caches (staleTime: 30s from global config)
-    |
-    v
-DataModelGraph receives data, renders via react-force-graph-2d
-    |
-    v
-User clicks node -> onSelectNode(identifier) -> DataModelPage sets selectedId
-    |
-    v
-DataModelSidePanel renders with blueprint detail (from cached graph data, no extra fetch)
-```
-
-### Key Data Flow Decisions
-
-1. **No extra fetch for side panel detail.** The graph response already contains title, icon, description, entity_count, and the edges contain relation metadata. No need for a separate `getBlueprint()` call when clicking a node. If full schema/property detail is needed later, the existing `useQuery(["blueprint", id])` hook in `use-blueprints.ts` can be used -- but for MVP, the graph response data is sufficient.
-
-2. **No real-time updates needed.** Blueprint definitions change infrequently (admin operation). The default 30-second staleTime from the global QueryClient config is appropriate. No SSE or WebSocket needed.
-
-3. **Graph layout computed client-side.** react-force-graph-2d handles d3-force layout. The backend sends raw nodes/edges without position data. Use `d3AlphaDecay: 0.05` and `d3VelocityDecay: 0.4` (slightly more damped than entity graph) for quicker stabilization since blueprint graphs are small (~5-50 nodes).
-
-## Integration Points
-
-### Backend Integration
-
-| Integration | Type | Detail |
-|-------------|------|--------|
-| New route in `blueprints/router.py` | Addition | `GET /api/v1/blueprints/graph` -- single new endpoint |
-| Entity count query | Uses existing `EntityModel` | `GROUP BY blueprint_id` count -- no new repository method needed, inline query |
-| Blueprint listing | Uses existing `BlueprintRepository.list()` | Fetches all blueprints (limit=1000 -- safe, blueprint count is always small) |
-| Relation filtering | Logic only | Skip relations where `_reverse_of` key exists (auto-generated reverses) |
-
-### Frontend Integration
-
-| Integration | Type | Detail |
-|-------------|------|--------|
-| Sidebar nav | Modification | Add "Data Model" item to `navItems` array in `app-sidebar.tsx` |
-| Next.js proxy | No change | Existing `/api/v1/:path*` rewrite catches the new endpoint automatically |
-| react-force-graph-2d | No change | Already installed, already SSR-disabled via `dynamic()` import |
-| Theme support | Uses existing | `useTheme()` from `next-themes` already available in Providers tree |
-| react-query | Uses existing | Global `QueryClient` already configured in `providers.tsx` |
-
-### What Does NOT Need to Change
-
-| Component | Why |
-|-----------|-----|
-| Next.js config (`next.config.ts`) | Wildcard rewrite already covers new endpoint |
-| `providers.tsx` | QueryClient + ThemeProvider already set up |
-| Database schema / Alembic | No new tables -- entity counts from existing EntityModel |
-| Neo4j | Not involved -- blueprint graph is derived from PostgreSQL data only |
-| Entity-level `graph-tab.tsx` | Completely independent feature |
-
-## Page Layout Architecture
-
-### Full-Page Graph Layout
-
-The data model page needs to break out of the existing `max-w-[1280px] mx-auto p-6` content constraint defined in `layout.tsx` to allow the graph to fill the viewport.
-
-**Approach:** Use negative margins or a dedicated layout segment.
-
-**Option A (simpler):** Override padding in the page component:
-```tsx
-// data-model/page.tsx -- render a full-bleed container
-<div className="-m-6 h-[calc(100vh-3rem)] flex">
-  {/* -m-6 counteracts the p-6 from layout.tsx */}
-  {/* 3rem = 48px top bar height */}
-</div>
-```
-
-**Option B (cleaner, if more pages need full-bleed):** Add a route group with a different layout. But since only this page needs full-bleed, Option A is pragmatic.
-
-### Side Panel Behavior
-
-- Default: hidden (no blueprint selected)
-- On node click: slides in from right, 320px wide
-- Shows: blueprint title, icon, description, entity count, list of relations (grouped by incoming/outgoing)
-- Close button or click-away dismisses
-- Use existing shadcn/ui `Sheet` component (already installed) for the slide-over, OR a simple conditional `div` with transition
-
-**Recommendation:** Simple conditional div with CSS transition rather than Sheet. Sheet uses a portal + overlay which would intercept clicks on the graph canvas. A side panel that is part of the flex layout is more natural for a graph explorer.
-
-## Color System for Blueprint Nodes
-
-**Approach:** Deterministic color assignment from a fixed palette, based on blueprint identifier hash. This ensures colors are stable across page loads without requiring stored color data.
+**File: `lib/types/blueprint.ts` (extend existing -- add 3 interfaces)**
 
 ```typescript
-const BLUEPRINT_PALETTE = [
-  "#3b82f6", // blue
-  "#10b981", // emerald
-  "#f59e0b", // amber
-  "#ef4444", // red
-  "#8b5cf6", // violet
-  "#06b6d4", // cyan
-  "#f97316", // orange
-  "#ec4899", // pink
-  "#14b8a6", // teal
-  "#6366f1", // indigo
-];
+export interface BlueprintCreate {
+  identifier: string;
+  title: string;
+  icon?: string;
+  description?: string;
+  schema: BlueprintSchema;
+  relations: Record<string, BlueprintRelation>;
+}
 
-function getBlueprintColor(identifier: string): string {
-  let hash = 0;
-  for (let i = 0; i < identifier.length; i++) {
-    hash = ((hash << 5) - hash + identifier.charCodeAt(i)) | 0;
-  }
-  return BLUEPRINT_PALETTE[Math.abs(hash) % BLUEPRINT_PALETTE.length];
+export interface BlueprintUpdate {
+  title?: string;
+  icon?: string;
+  description?: string;
+  schema?: BlueprintSchema;
+  relations?: Record<string, BlueprintRelation>;
+}
+
+export interface SchemaChangeResponse {
+  total_entities: number;
+  affected_count: number;
+  safe_to_apply: boolean;
+  violations: Array<Record<string, unknown>>;
 }
 ```
 
-Alternatively, the backend can return a `color` field on the `DataModelNode` if users want to customize blueprint colors later. For MVP, client-side deterministic assignment is sufficient.
+**File: `lib/types/entity.ts` (extend existing -- add 2 interfaces)**
 
-## Anti-Patterns
+```typescript
+export interface EntityCreate {
+  identifier: string;
+  title: string;
+  owner: string[];
+  properties: Record<string, unknown>;
+}
 
-### Anti-Pattern 1: Reusing Entity Graph Components
+export interface EntityUpdate {
+  title?: string;
+  owner?: string[];
+  properties?: Record<string, unknown>;
+}
+```
 
-**What people do:** Try to make `graph-tab.tsx` generic enough to handle both entity-level and blueprint-level rendering.
-**Why it's wrong:** The two graphs differ in every dimension: data source (traversal API vs blueprint aggregation), node shape (circles vs rounded rects), edge semantics (entity connections vs schema relations), interaction model (navigate to entity vs show side panel), and layout needs (ego-centric vs global). Forcing them into one component creates a mess of conditionals.
-**Do this instead:** Separate component trees. They share only the `react-force-graph-2d` library, not any application-level code.
+### New Hooks
 
-### Anti-Pattern 2: Fetching Entity Counts Per-Blueprint on Frontend
+**File: `lib/hooks/use-blueprints.ts` (extend existing -- add 4 hooks)**
 
-**What people do:** Call `listBlueprints()` then loop through results calling a count endpoint for each.
-**Why it's wrong:** N+1 query problem. With 17 blueprint types, that is 18 HTTP requests on page load.
-**Do this instead:** Single aggregation endpoint that joins counts server-side.
+```typescript
+export function useCreateBlueprint() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createBlueprint,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["blueprints"] }),
+  });
+}
 
-### Anti-Pattern 3: Using Neo4j for Blueprint Graph Data
+export function useUpdateBlueprint(identifier: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: BlueprintUpdate) => updateBlueprint(identifier, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["blueprints"] });
+      queryClient.invalidateQueries({ queryKey: ["blueprint", identifier] });
+    },
+  });
+}
 
-**What people do:** Query Neo4j for the blueprint-level graph since "it's a graph database."
-**Why it's wrong:** The blueprint-level graph is a schema-level view (metadata about types and their relationships), not an instance-level traversal. All the data lives in the `blueprints` PostgreSQL table -- the relations dict on each blueprint defines the edges. Neo4j stores entity instances and their connections. Querying Neo4j for this would require aggregating across all nodes to discover blueprint types, which is backwards.
-**Do this instead:** Query PostgreSQL directly. The blueprint table already has everything needed.
+export function useBlueprintDryRun(identifier: string) {
+  return useMutation({
+    mutationFn: (data: BlueprintUpdate) => updateBlueprint(identifier, data, true),
+  });
+}
 
-### Anti-Pattern 4: Force Layout Without Stabilization Controls
+export function useDeleteBlueprint() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteBlueprint,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["blueprints"] }),
+  });
+}
+```
 
-**What people do:** Let the force simulation run indefinitely, causing nodes to jitter when the user is trying to read labels.
-**Why it's wrong:** Jittery graphs are unusable for reading relation labels and entity counts.
-**Do this instead:** Use high `d3VelocityDecay` (0.4-0.5) and `cooldownTicks` (150-200) so the layout stabilizes quickly. Consider `d3AlphaMin: 0.01` to stop the simulation once settled. Allow manual node drag that re-pins the node position.
+**File: `lib/hooks/use-entities.ts` (extend existing -- add 3 hooks)**
+
+```typescript
+export function useCreateEntity(blueprintId: string) { ... }
+export function useUpdateEntity(blueprintId: string, identifier: string) { ... }
+export function useDeleteEntity(blueprintId: string) { ... }
+// Each follows same pattern: useMutation + invalidateQueries(["entities", blueprintId])
+```
+
+**File: `lib/hooks/use-integrations.ts` (NEW -- 10 hooks)**
+
+```typescript
+export function useIntegrations() { ... }           // useInfiniteQuery, queryKey: ["integrations"]
+export function useIntegration(identifier: string) { ... }  // useQuery, queryKey: ["integration", identifier]
+export function useCreateIntegration() { ... }      // useMutation + invalidate ["integrations"]
+export function useUpdateIntegration(id: string) { ... }  // useMutation + invalidate both
+export function useDeleteIntegration() { ... }      // useMutation + invalidate ["integrations"]
+export function useTriggerSync(identifier: string) { ... }  // useMutation + invalidate ["sync-runs", identifier]
+export function useSyncRuns(identifier: string) { ... }  // useInfiniteQuery, queryKey: ["sync-runs", identifier]
+export function useMappings(identifier: string) { ... }  // useQuery, queryKey: ["mappings", identifier]
+export function useCreateMapping() { ... }          // useMutation + invalidate ["mappings", ...]
+export function useDeleteMapping(integrationId: string) { ... }  // useMutation + invalidate ["mappings", ...]
+```
+
+**File: `lib/hooks/use-dashboard.ts` (NEW -- 1 composite hook)**
+
+```typescript
+export function useDashboardStats() {
+  // Composes from existing endpoints -- no new backend endpoint needed
+  const blueprints = useBlueprints();  // reuses existing hook
+  const integrations = useIntegrations();  // new hook
+  // Recent entities: use searchEntities with sort by updated_at
+  // Returns: { totalBlueprints, totalEntities, entityCountsByType, recentEntities, integrationHealth }
+}
+```
+
+### New shadcn/ui Components Needed
+
+| Component | Why Needed | Used By |
+|-----------|-----------|---------|
+| `form` | react-hook-form + zod integration layer | All create/edit forms |
+| `select` | Dropdown selects (connector type, property type, target blueprint) | Blueprint form, integration form, dynamic fields |
+| `switch` | Boolean toggles (enabled flag, required flag) | Integration form, property editor, dynamic fields |
+| `checkbox` | Multi-select in required fields array | Blueprint property editor |
+| `alert-dialog` | Destructive action confirmation | Delete dialogs |
+| `sonner` | Toast notifications for mutation feedback | All mutation operations |
+| `label` | Form field labels | All forms |
+| `popover` | Filter dropdowns on search page | Search page filters |
+| `accordion` | Collapsible property/relation sections in forms | Blueprint form editors |
+| `progress` | Sync progress indicator | Sync run status display |
+
+**Installation command:**
+```bash
+npx shadcn@latest add form select switch checkbox alert-dialog sonner label popover accordion progress
+```
+
+This automatically installs `react-hook-form`, `@hookform/resolvers`, and `zod` as npm dependencies.
+
+### Additional npm Dependencies
+
+No additional manual installs beyond what `shadcn add form` brings. The existing stack (TanStack Query 5, TanStack Table 8, lucide-react) covers all other needs.
+
+## Patterns to Follow
+
+### Pattern 1: Mutation Hook with Cache Invalidation and Toast
+
+**What:** Every write operation uses the same `useMutation` + `invalidateQueries` + toast pattern.
+**When:** All CRUD operations across all management UIs.
+
+```typescript
+export function useCreateBlueprint() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: BlueprintCreate) => createBlueprint(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["blueprints"] });
+      toast.success("Blueprint created");
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+  });
+}
+```
+
+**Why:** Matches existing read-only hook style. `invalidateQueries` ensures stale data is refetched globally without prop drilling refresh callbacks. Toast feedback is co-located with the mutation for consistency across all features.
+
+### Pattern 2: Dynamic Form from Blueprint Schema
+
+**What:** Entity create/edit forms generate Zod validation schemas at runtime from the blueprint's property definitions.
+**When:** Entity creation and editing pages.
+
+```typescript
+function buildZodSchema(blueprint: BlueprintResponse): z.ZodObject<any> {
+  const shape: Record<string, z.ZodTypeAny> = {};
+  for (const [key, prop] of Object.entries(blueprint.schema.properties)) {
+    switch (prop.type) {
+      case "string":
+        let field = z.string();
+        if (prop.enum) field = z.enum(prop.enum as [string, ...string[]]);
+        shape[key] = blueprint.schema.required.includes(key)
+          ? field.min(1) : field.optional();
+        break;
+      case "number":
+        shape[key] = blueprint.schema.required.includes(key)
+          ? z.number() : z.number().optional();
+        break;
+      case "boolean":
+        shape[key] = z.boolean().default(prop.default ?? false);
+        break;
+      case "array":
+        shape[key] = z.array(z.unknown());
+        break;
+      case "object":
+        shape[key] = z.record(z.unknown());
+        break;
+    }
+  }
+  return z.object(shape);
+}
+```
+
+**Why:** Blueprints define entity structure at runtime. Static forms are impossible. Building Zod schemas dynamically gives frontend validation that mirrors backend validation without duplicating logic. The `useMemo` on the Zod schema prevents re-building on every render.
+
+### Pattern 3: Dynamic Field Renderer
+
+**What:** A single component that renders the correct input widget based on property type and format.
+**When:** Entity forms, and potentially blueprint default value editors.
+
+```typescript
+function DynamicField({ name, property, control }: DynamicFieldProps) {
+  switch (property.type) {
+    case "string":
+      if (property.format === "markdown") return <Textarea .../>;
+      if (property.format === "url") return <Input type="url" .../>;
+      if (property.enum) return <Select .../>;
+      return <Input type="text" .../>;
+    case "number": return <Input type="number" .../>;
+    case "boolean": return <Switch .../>;
+    case "array": return <TagInput .../>;  // custom: comma-separated to array
+    case "object": return <Textarea .../>;  // JSON input with parse validation
+  }
+}
+```
+
+### Pattern 4: Sidebar Navigation Extension
+
+**What:** Add Home link and Settings section to existing sidebar.
+**When:** Phase 2 (dashboard) and Phase 4/6 (settings pages).
+
+```typescript
+// app-sidebar.tsx -- updated navItems
+const navItems = [
+  { title: "Home", href: "/", icon: Home },           // NEW
+  { title: "Catalog", href: "/catalog", icon: LayoutGrid },
+  { title: "Data Model", href: "/data-model", icon: GitFork },
+  { title: "Search", href: "/search", icon: Search },
+];
+
+const settingsItems = [                                 // NEW group
+  { title: "Blueprints", href: "/settings/blueprints", icon: Blocks },
+  { title: "Integrations", href: "/settings/integrations", icon: Plug },
+];
+```
+
+Render `settingsItems` in a second `SidebarGroup` with "Settings" label. This separates browse (top) from manage (bottom).
+
+### Pattern 5: Optimistic Sidebar Updates
+
+**What:** Sidebar blueprint list updates automatically when blueprints are created/deleted.
+**When:** Blueprint management operations.
+**Why it works for free:** The sidebar already calls `useBlueprints()` with query key `["blueprints"]`. Mutation hooks invalidate this key on success. React Query re-fetches, sidebar re-renders. Zero additional code needed.
+
+### Pattern 6: Sync Run Polling
+
+**What:** After triggering a sync, poll the sync run status until completion.
+**When:** Integration management -- sync controls.
+
+```typescript
+export function useSyncRunStatus(identifier: string, runId: string | null) {
+  return useQuery({
+    queryKey: ["sync-run", identifier, runId],
+    queryFn: () => getSyncRun(identifier, runId!),
+    enabled: !!runId,
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      if (status === "completed" || status === "failed") return false;
+      return 3000;  // Poll every 3 seconds while pending/running
+    },
+  });
+}
+```
+
+**Why:** Sync runs are async (Celery or inline). The frontend must poll to show progress. React Query's `refetchInterval` with a conditional function auto-stops polling once the run reaches a terminal state.
+
+## Anti-Patterns to Avoid
+
+### Anti-Pattern 1: Server Actions for Mutations
+
+**What:** Using Next.js Server Actions (`"use server"`) for write operations.
+**Why bad:** The app uses client-side React Query for all data fetching. Server Actions bypass the React Query cache, causing stale UI. The API proxy pattern already handles authentication. Introducing a second data flow creates inconsistency.
+**Instead:** All mutations through `apiClient()` + React Query `useMutation`.
+
+### Anti-Pattern 2: Prop-Drilling Refresh Callbacks
+
+**What:** Passing `onSuccess={() => refetch()}` callbacks through component trees after mutations.
+**Why bad:** Fragile, scales poorly, easy to miss consumers. The sidebar, the list page, the detail page all show blueprint data -- you would need callbacks everywhere.
+**Instead:** `queryClient.invalidateQueries({ queryKey: [...] })` in mutation hooks. Any component using the same query key auto-refreshes.
+
+### Anti-Pattern 3: One Giant Form Component per Feature
+
+**What:** A single 500+ line `BlueprintForm` with all property/relation fields inline.
+**Why bad:** Blueprints have complex nested structures (schema.properties with N fields, relations with targets). A monolithic component becomes unmaintainable.
+**Instead:** Compose from smaller pieces. `BlueprintForm` orchestrates layout. `PropertyEditor` manages the property array via `useFieldArray`. `RelationEditor` handles relation array separately. Each sub-editor is independently testable.
+
+### Anti-Pattern 4: Static Entity Forms per Blueprint Type
+
+**What:** Hardcoding a different form component for each blueprint type (e.g., `GitRepoForm`, `K8sDeploymentForm`).
+**Why bad:** Blueprint types are user-defined at runtime. New types have no form. Defeats the purpose of dynamic blueprints.
+**Instead:** Dynamic form pattern (Pattern 2). Build form schema from the blueprint at render time.
+
+### Anti-Pattern 5: Separate Dashboard Backend Endpoint
+
+**What:** Creating a new `GET /api/v1/dashboard` endpoint that aggregates stats.
+**Why bad:** Adds backend work and couples the dashboard layout to a specific API shape. The data already exists across existing endpoints.
+**Instead:** Compose dashboard stats from existing endpoints on the frontend using parallel `useQuery` calls. Blueprint list provides blueprint count and names. Search endpoint with empty query provides entity counts. Integration list provides sync health. Only add a backend aggregate endpoint if dashboard load time exceeds 500ms (unlikely at current scale).
+
+### Anti-Pattern 6: useState for Form State
+
+**What:** Managing form fields with raw `useState` instead of react-hook-form.
+**Why bad:** No built-in validation, no dirty tracking, no field-level error display, no integration with shadcn/ui `<Form>` components. Manual validation code proliferates.
+**Instead:** `react-hook-form` with `zodResolver`. shadcn/ui's Form component is designed for exactly this pattern.
+
+## Modification Map: Existing Files That Change
+
+| File | Change Type | What Changes |
+|------|-------------|-------------|
+| `app/page.tsx` | **Replace** | Redirect becomes dashboard page component |
+| `components/layout/app-sidebar.tsx` | **Modify** | Add Home link, add Settings nav group |
+| `components/providers.tsx` | **Modify** | Add `<Toaster />` from sonner |
+| `lib/api/blueprints.ts` | **Extend** | Add `createBlueprint`, `updateBlueprint`, `deleteBlueprint` |
+| `lib/api/entities.ts` | **Extend** | Add `createEntity`, `updateEntity`, `deleteEntity` |
+| `lib/hooks/use-blueprints.ts` | **Extend** | Add mutation hooks (create, update, delete, dry-run) |
+| `lib/hooks/use-entities.ts` | **Extend** | Add mutation hooks (create, update, delete) |
+| `lib/types/blueprint.ts` | **Extend** | Add `BlueprintCreate`, `BlueprintUpdate`, `SchemaChangeResponse` |
+| `lib/types/entity.ts` | **Extend** | Add `EntityCreate`, `EntityUpdate` |
+| `components/entity/entity-header.tsx` | **Modify** | Add Edit and Delete action buttons |
+| `components/catalog/entity-table.tsx` | **Modify** | Add "New Entity" action button |
+| `app/catalog/page.tsx` | **Modify** | Add "New Entity" button in header area |
+
+**New files only (not modifying existing):**
+- `lib/api/integrations.ts`
+- `lib/types/integration.ts`
+- `lib/hooks/use-integrations.ts`
+- `lib/hooks/use-dashboard.ts`
+- `app/search/page.tsx`
+- `app/settings/blueprints/page.tsx`, `.../new/page.tsx`, `.../[identifier]/edit/page.tsx`
+- `app/settings/integrations/page.tsx`, `.../new/page.tsx`, `.../[identifier]/page.tsx`
+- `app/catalog/[blueprintId]/new/page.tsx`
+- `app/catalog/[blueprintId]/[identifier]/edit/page.tsx`
+- All new components in `components/dashboard/`, `components/blueprints/`, `components/entities/`, `components/integrations/`
 
 ## Build Order (Dependency-Aware)
 
-This ordering ensures each step is independently testable:
+### Phase 1: Foundation (No UI Features, Enables Everything)
 
-| Phase | What | Depends On | Delivers |
-|-------|------|------------|----------|
-| 1 | Backend: `GET /api/v1/blueprints/graph` endpoint | Nothing (uses existing models/repos) | Testable via curl/httpie, data contract established |
-| 2 | Frontend: Types + API client + react-query hook | Phase 1 (needs data contract) | `useDataModelGraph()` returning typed data |
-| 3 | Frontend: `DataModelPage` shell + sidebar nav link | Phase 2 (needs hook) | Navigable page at `/data-model`, renders loading/data states |
-| 4 | Frontend: `DataModelGraph` with custom node rendering | Phase 3 (needs page shell) | Visible graph with blueprint nodes, clickable |
-| 5 | Frontend: Edge rendering with labels + arrows | Phase 4 (needs graph working) | Complete visual: nodes + labeled edges |
-| 6 | Frontend: Side panel + selection state | Phase 4 (needs node click) | Click node -> see detail panel |
-| 7 | Frontend: Controls (zoom, reset, layout params) | Phase 4 (needs graph ref) | Polish: zoom buttons, fit-to-screen |
-| 8 | Frontend: Dark/light theme, color palette, polish | All above | Production-ready visual quality |
+1. Install shadcn/ui form dependencies (`form`, `select`, `switch`, `checkbox`, `alert-dialog`, `sonner`, `label`, `popover`, `accordion`, `progress`)
+2. Add `<Toaster />` to `providers.tsx`
+3. Add mutation request types to `lib/types/blueprint.ts`, `lib/types/entity.ts`
+4. Create `lib/types/integration.ts`
+5. Add mutation API client functions to `lib/api/blueprints.ts` and `lib/api/entities.ts`
+6. Create `lib/api/integrations.ts`
 
-**Rationale:** Backend first because it establishes the data contract. Types/hook second because all UI components depend on them. Graph rendering before side panel because the panel is meaningless without node selection. Controls and theme polish are last because they are additive, not structural.
+**Rationale:** Everything else needs these types, API clients, and UI primitives. Zero UI work, pure plumbing. Can be validated with unit tests on API client functions.
+
+### Phase 2: Dashboard Home Page
+
+1. Create `lib/hooks/use-dashboard.ts` (aggregates existing queries)
+2. Create dashboard components (5 components in `components/dashboard/`)
+3. Replace `app/page.tsx` redirect with dashboard page
+4. Update sidebar: add Home nav item
+
+**Rationale:** Highest visibility, read-only (no mutations needed), lowest risk. Establishes the dashboard layout. Gives immediate user-facing value. Only depends on Phase 1 types for integration health display.
+
+### Phase 3: Search Page
+
+1. Install `popover` shadcn component if not done in Phase 1
+2. Create `components/search/search-page-filters.tsx`
+3. Create `components/search/search-results-list.tsx` (extends existing `SearchResultItem`)
+4. Create `app/search/page.tsx`
+
+**Rationale:** Read-only, reuses existing search hooks (`useSearchEntities`, `useSemanticSearch`) and existing `SearchResultItem` component. The Cmd+K dialog already has all the search logic -- the dedicated page adds faceted filters and persistent results with pagination. No backend work needed.
+
+### Phase 4: Blueprint Management
+
+1. Add mutation hooks to `lib/hooks/use-blueprints.ts`
+2. Create `components/blueprints/blueprint-list.tsx`
+3. Create `components/blueprints/property-editor.tsx` (with `useFieldArray`)
+4. Create `components/blueprints/relation-editor.tsx` (with `useFieldArray`)
+5. Create `components/blueprints/blueprint-form.tsx` (composes property + relation editors)
+6. Create `components/blueprints/schema-change-preview.tsx`
+7. Create `components/blueprints/delete-blueprint-dialog.tsx`
+8. Create pages: `app/settings/blueprints/page.tsx`, `.../new/page.tsx`, `.../[identifier]/edit/page.tsx`
+9. Update sidebar: add Settings group with Blueprints link
+
+**Rationale:** Blueprints must be manageable before entities because entity forms depend on blueprint schemas. This is the first feature requiring `useMutation`, so it establishes the mutation pattern that entity and integration management reuse. The schema change dry-run (PUT with `?dry_run=true`) is critical to prevent breaking existing entities -- must be built before edit is exposed.
+
+### Phase 5: Entity Management
+
+1. Add mutation hooks to `lib/hooks/use-entities.ts`
+2. Create `components/entities/dynamic-field.tsx`
+3. Create `components/entities/entity-form.tsx` (dynamic Zod schema from blueprint)
+4. Create `components/entities/owner-field.tsx`
+5. Create `components/entities/delete-entity-dialog.tsx`
+6. Create pages: `app/catalog/[blueprintId]/new/page.tsx`, `.../[identifier]/edit/page.tsx`
+7. Add edit/delete buttons to `entity-header.tsx`
+8. Add "New Entity" button to catalog page
+
+**Rationale:** Depends on Phase 4 patterns (mutation hooks, form components). The dynamic form from blueprint schema is the most complex UI in the milestone. It needs the foundation of mutation patterns and form primitives established in Phase 4.
+
+### Phase 6: Integration Management
+
+1. Create `lib/hooks/use-integrations.ts`
+2. Create integration components (7 components in `components/integrations/`)
+3. Create pages: `app/settings/integrations/page.tsx`, `.../new/page.tsx`, `.../[identifier]/page.tsx`
+4. Update sidebar: add Integrations link to Settings group
+5. Wire sync health data into dashboard `sync-health.tsx`
+
+**Rationale:** Most isolated feature -- no other feature depends on it. Requires the most new code (entirely new API client, types, hooks). Sync run polling requires the `refetchInterval` pattern (Pattern 6). The credentials form needs careful handling (never display stored credentials, only accept new values).
+
+## Scalability Considerations
+
+| Concern | At 100 entities | At 10K entities | At 100K entities |
+|---------|-----------------|-----------------|-------------------|
+| Dashboard stats | Single query per stat, fast | GROUP BY queries, still fast with indexes | May need backend aggregate endpoint |
+| Search page | Instant | Cursor pagination handles scale | Debounce tuning, possible backend search index |
+| Blueprint form | Fine | N/A (blueprints are always < 100) | N/A |
+| Entity form | Simple form | Form is per-entity, always fine | N/A |
+| Entity table | All in memory | Cursor pagination sufficient | May need TanStack Virtual for row virtualization |
+| Integration sync history | Small list | Cursor pagination | Cursor pagination with date range filter |
+
+## Backend Gaps (May Need New Endpoints)
+
+| Endpoint | Purpose | Priority | Workaround |
+|----------|---------|----------|------------|
+| `GET /api/v1/entities/recent?limit=N` | Recently updated entities across all blueprints | Low | Use search endpoint with `sort=updated_at` if supported, or aggregate from per-blueprint queries |
+| `GET /api/v1/stats` | Entity counts by blueprint, totals | Low | Compose from `listBlueprints()` + per-blueprint entity counts via data model graph endpoint |
+
+**Recommendation:** Start with frontend-only aggregation. Only add backend aggregate endpoints if dashboard load time becomes noticeable. The data model graph endpoint (`GET /api/v1/blueprints/graph`) already returns entity counts per blueprint, which covers the main dashboard stat.
 
 ## Sources
 
-- Codebase inspection: All file paths and patterns verified against `frontend/src/` and `backend/src/context_lake/` as of 2026-03-31
-- react-force-graph-2d: Already used in `frontend/src/components/entity/graph-tab.tsx` -- `nodeCanvasObject`, `linkColor`, `d3AlphaDecay` patterns confirmed working
-- Port.io data model graph: Visual reference for node design (rounded rect, icon, count, color bar)
-- Next.js App Router: File-based routing at `app/data-model/page.tsx` -- confirmed compatible with existing `app/layout.tsx` shell
-- shadcn/ui sidebar: `navItems` array pattern in `app-sidebar.tsx` -- single-line addition for new nav entry
+- Existing codebase analysis (primary source -- all file paths, patterns, and API contracts verified)
+- Backend router files: `blueprints/router.py`, `entities/router.py`, `integrations/router.py`
+- Backend schema files: `blueprints/schemas.py`, `entities/schemas.py`, `integrations/schemas.py`
+- Frontend types: `lib/types/blueprint.ts`, `lib/types/entity.ts`, `lib/types/search.ts`
+- shadcn/ui component docs: https://ui.shadcn.com/docs/components/form
+- TanStack Query mutation docs: https://tanstack.com/query/latest/docs/framework/react/guides/mutations
+- react-hook-form + zod: https://react-hook-form.com/get-started#SchemaValidation
+- Port.io UI patterns (reference architecture): https://docs.getport.io/
 
 ---
-*Architecture research for: Blueprint-level data model graph integration*
-*Researched: 2026-03-31*
+*Architecture research for: v1.3 Self-Service Portal UI features*
+*Researched: 2026-04-01*
