@@ -1,81 +1,105 @@
-# Requirements: Context Lake — v1.2 Redesign GraphUI
+# Requirements: Context Lake v1.3 Self-Service Portal
 
-**Defined:** 2026-03-31
+**Defined:** 2026-04-01
 **Core Value:** A unified, automatically-synced catalog of all software entities and their relationships, queryable as a knowledge graph for impact analysis and dependency understanding.
 
-## v1.2 Requirements
+## v1.3 Requirements
 
-Requirements for the blueprint-level data model graph redesign. Port.io Builder page is the direct reference.
+Requirements for the Self-Service Portal milestone. Each maps to roadmap phases.
 
-### Backend API
+### Dashboard
 
-- [x] **API-01**: Dedicated `GET /api/v1/blueprints/graph` endpoint returning blueprint nodes with entity counts and relation edges in a single aggregated response (GROUP BY, no N+1)
-- [x] **API-02**: Reverse relation filtering on backend to prevent duplicate edges in graph response
+- [ ] **DASH-01**: User can view entity count cards per blueprint type on the home page
+- [ ] **DASH-02**: User can see a recent activity feed showing last created/updated entities
+- [ ] **DASH-03**: User can see sync health status (green/yellow/red) for each integration
+- [ ] **DASH-04**: User can see a chart showing entity distribution across blueprint types
+- [ ] **DASH-05**: User can click quick action buttons to navigate to create/browse pages
 
-### Graph Rendering
+### Search
 
-- [x] **GRAPH-01**: Standalone `/data-model` page accessible from sidebar navigation
-- [x] **GRAPH-02**: Rounded rectangle nodes displaying blueprint icon, title, and entity count badge (React Flow custom nodes)
-- [x] **GRAPH-03**: Color-coded nodes using deterministic palette based on blueprint identifier
-- [x] **GRAPH-04**: Labeled directed edges showing relation name with single/many cardinality indicators
-- [x] **GRAPH-05**: Stable deterministic layout via dagre (no force-simulation jitter)
-- [x] **GRAPH-06**: Dark/light theme support using CSS variables (not Canvas color management)
+- [ ] **SRCH-01**: User can search entities on a dedicated /search page with URL-persisted query state
+- [ ] **SRCH-02**: User can filter search results by blueprint type
+- [ ] **SRCH-03**: User can toggle between structured (keyword) and semantic (AI) search modes
+- [ ] **SRCH-04**: User can filter by specific property values when a blueprint type is selected
+- [ ] **SRCH-05**: User can paginate through search results
 
-### Interactions
+### Blueprint Management
 
-- [x] **INT-01**: User can click a blueprint node to select it with visual highlight
-- [x] **INT-02**: Side panel shows selected blueprint details (title, icon, description, entity count, properties, relations list)
-- [x] **INT-03**: User can zoom, pan, and fit-to-view the graph via built-in controls
-- [x] **INT-04**: User can click through from side panel to filtered catalog view for selected blueprint
+- [ ] **BPMG-01**: User can view a list of all blueprints with title, icon, entity count, and relation count
+- [ ] **BPMG-02**: User can create a new blueprint with identifier, title, icon, and description
+- [ ] **BPMG-03**: User can add, edit, and remove properties on a blueprint (type, title, format, enum, default, required)
+- [ ] **BPMG-04**: User can add, edit, and remove relations on a blueprint (target, cardinality, required, on_delete, reverse name)
+- [ ] **BPMG-05**: User can edit blueprint metadata (title, description, icon)
+- [ ] **BPMG-06**: User can delete a blueprint with confirmation showing affected entity count
+- [ ] **BPMG-07**: User can preview schema change impact (dry-run) before applying property/relation changes
 
-### Polish
+### Entity Management
 
-- [x] **POL-01**: Minimap for orientation in larger blueprint graphs
-- [x] **POL-02**: Color legend auto-generated from blueprint palette
+- [ ] **ENTM-01**: User can create an entity by selecting a blueprint type and filling a schema-driven form
+- [ ] **ENTM-02**: User can edit an existing entity's properties via the same dynamic form
+- [ ] **ENTM-03**: User can assign and remove relations to other entities during create/edit
+- [ ] **ENTM-04**: User can see which integration sourced each property when editing, with warnings before overwriting synced data
+- [ ] **ENTM-05**: User sees inline validation errors mapped to specific form fields on save failure
 
-## Carried Forward (from v1.1 — not in this milestone)
+### Integration Management
 
-- SYNC-01/02: Webhook real-time sync
-- PROV-03: Provenance badges in UI
-- DERV-01/02/03: Derived properties
-- SCHM-01/02/03: Schema validation UI improvements
-- GVIZ-01: Entity-level full graph explorer (separate from blueprint-level graph)
+- [ ] **INTG-01**: User can view a list of all integrations with connector type, enabled status, and last sync health
+- [ ] **INTG-02**: User can create an integration with connector-specific credential fields
+- [ ] **INTG-03**: User can edit integration settings (title, credentials, schedule, enabled toggle)
+- [ ] **INTG-04**: User can delete an integration with confirmation
+- [ ] **INTG-05**: User can trigger full or incremental sync from the UI
+- [ ] **INTG-06**: User can view sync run history with status, timestamps, entity counts, and error details
+- [ ] **INTG-07**: User can view JQ mappings for an integration (source kind, expression, target blueprint, sample I/O)
+- [ ] **INTG-08**: User can test JQ expressions against sample data in a live playground
+
+## Future Requirements
+
+Deferred to future milestones. Tracked but not in current roadmap.
+
+### Bulk Operations
+
+- **BULK-01**: User can select multiple entities and perform bulk delete
+- **BULK-02**: User can bulk update a property across selected entities
+- **BULK-03**: User can export entities to CSV/JSON
+
+### Graph Intelligence
+
+- **GINT-01**: Dashboard widget showing most connected entities
+- **GINT-02**: Dashboard widget showing orphan entities with no relations
+- **GINT-03**: Dashboard showing relationship density metrics
+
+### Real-Time
+
+- **RT-01**: Sync progress updates via WebSocket/SSE
+- **RT-02**: Live entity update notifications
 
 ## Out of Scope
 
+Explicitly excluded. Documented to prevent scope creep.
+
 | Feature | Reason |
 |---------|--------|
-| Visual blueprint editor (create/edit from graph) | Massive scope, read-only graph for v1.2 |
-| Drag-to-create-relation edges | Complex state + validation, defer to future |
-| Entity-instance nodes on blueprint graph | Port.io keeps these separate |
-| Node position persistence | Defer unless user feedback demands it |
-| Export graph as image | Not core functionality |
-| Replacing entity force graph | Different purpose, keep both |
+| Drag-and-drop dashboard builder | Entire product feature (grid engine, persistence, widget registry) — ship fixed layout |
+| Self-service action execution engine | Requires workflow backend infrastructure — defer to future milestone |
+| Custom dashboard widget types | Widget plugin system is a project in itself — ship specific widgets |
+| RBAC on blueprints/entities | Full permission model needed — defer to enterprise phase |
+| Visual blueprint builder (drag-and-drop graph) | Canvas interaction layer, edge creation UX — use form-based editor |
+| Visual JQ pipeline builder | JQ is inherently textual — use text editor with live preview |
+| SSO/SAML login | Deferred to enterprise phase per PROJECT.md |
 
 ## Traceability
 
+Which phases cover which requirements. Updated during roadmap creation.
+
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| API-01 | Phase 11 | Complete |
-| API-02 | Phase 11 | Complete |
-| GRAPH-01 | Phase 12 | Complete |
-| GRAPH-02 | Phase 13 | Complete |
-| GRAPH-03 | Phase 13 | Complete |
-| GRAPH-04 | Phase 13 | Complete |
-| GRAPH-05 | Phase 13 | Complete |
-| GRAPH-06 | Phase 13 | Complete |
-| INT-01 | Phase 14 | Complete |
-| INT-02 | Phase 14 | Complete |
-| INT-03 | Phase 14 | Complete |
-| INT-04 | Phase 14 | Complete |
-| POL-01 | Phase 15 | Complete |
-| POL-02 | Phase 15 | Complete |
+| — | — | — |
 
 **Coverage:**
-- v1.2 requirements: 14 total
-- Mapped to phases: 14
-- Unmapped: 0
+- v1.3 requirements: 28 total
+- Mapped to phases: 0
+- Unmapped: 28 ⚠️
 
 ---
-*Requirements defined: 2026-03-31*
-*Traceability updated: 2026-03-31*
+*Requirements defined: 2026-04-01*
+*Last updated: 2026-04-01 after initial definition*
