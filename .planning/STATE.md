@@ -2,12 +2,12 @@
 gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: Self-Service Portal
-status: defining-requirements
-stopped_at: Milestone v1.3 started
+status: roadmap-complete
+stopped_at: Roadmap created, ready for Phase 16 planning
 last_updated: "2026-04-01T00:00:00.000Z"
 last_activity: 2026-04-01
 progress:
-  total_phases: 0
+  total_phases: 6
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -18,23 +18,30 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-03-31)
+See: .planning/PROJECT.md (updated 2026-04-01)
 
 **Core value:** A unified, automatically-synced catalog of all software entities and their relationships, queryable as a knowledge graph for impact analysis and dependency understanding.
-**Current focus:** Defining requirements for v1.3 Self-Service Portal
+**Current focus:** v1.3 Self-Service Portal -- Phase 16 (Form Foundation & API Layer)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
+Phase: 16 of 21 (Form Foundation & API Layer)
+Plan: Not started
+Status: Roadmap complete, ready for phase planning
 Last activity: 2026-04-01
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [______________________________] 0/6 phases (0%)
 
 ## Phase Overview
 
-Phases not yet defined — pending roadmap creation.
+| Phase | Name | Requirements | Status |
+|-------|------|--------------|--------|
+| 16 | Form Foundation & API Layer | (infrastructure) | Not started |
+| 17 | Dashboard Home | DASH-01..05 | Not started |
+| 18 | Search Page | SRCH-01..05 | Not started |
+| 19 | Blueprint Management | BPMG-01..07 | Not started |
+| 20 | Entity Management | ENTM-01..05 | Not started |
+| 21 | Integration Management | INTG-01..08 | Not started |
 
 ## Performance Metrics
 
@@ -50,12 +57,10 @@ Phases not yet defined — pending roadmap creation.
 |-------|-------|-------|----------|
 | - | - | - | - |
 
-**Recent Trend:**
+**Recent Trend (from v1.0-v1.2):**
 
-- Last 5 plans: -
-- Trend: -
-
-*Updated after each plan completion*
+| Phase P# | Duration | Tasks | Files |
+|-----------|----------|-------|-------|
 | Phase 01 P01 | 5min | 2 tasks | 26 files |
 | Phase 01 P02 | 10min | 2 tasks | 15 files |
 | Phase 01 P03 | 5min | 1 tasks | 6 files |
@@ -86,6 +91,16 @@ Phases not yet defined — pending roadmap creation.
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
+**v1.3 Roadmap Decisions:**
+- 6-phase structure derived from requirement categories and dependency analysis
+- Phase numbering continues from v1.2 (15) -> v1.3 starts at Phase 16
+- Only 3 new npm deps: react-hook-form, zod, @hookform/resolvers (recharts transitive via shadcn chart)
+- 13 new shadcn/ui components needed for form infrastructure
+- Entity management (Phase 20) depends on Blueprint management (Phase 19) -- entity forms are schema-driven
+- Foundation phase (Phase 16) has no requirements but is infrastructure enabling all other phases
+- Integration management (Phase 21) last -- most isolated, benefits from patterns in Phases 19-20
+
+**v1.2 Decisions:**
 - React Flow (`@xyflow/react`) for blueprint graph, keeping `react-force-graph-2d` for entity graph
 - Dagre for deterministic hierarchical layout (no force simulation)
 - Server-side aggregation endpoint to prevent N+1 entity count queries
@@ -147,6 +162,11 @@ Historical decisions (v1.0-v1.1):
 - [Phase 13]: Full-bleed breakout via negative margins for graph viewport
 - [Phase 15]: Type assertion in MiniMap nodeColor callback for custom node data access
 
+### Research Flags
+
+- **Phase 17 (Dashboard):** Confirm `/api/v1/blueprints/graph` response shape covers all dashboard widget data needs. Recent activity endpoint may need a new lightweight backend endpoint.
+- **Phase 20 (Entity Management):** user/team format entity-reference pickers need design before implementation. Existing Cmd+K component is closest reference pattern.
+
 ### Pending Todos
 
 None yet.
@@ -160,6 +180,6 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-04-01
-Stopped at: Milestone v1.3 started, defining requirements
+Stopped at: Roadmap created for v1.3 Self-Service Portal
 Resume file: None
-Next action: Define requirements and create roadmap
+Next action: Plan Phase 16 (Form Foundation & API Layer)

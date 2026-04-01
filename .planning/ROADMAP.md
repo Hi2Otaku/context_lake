@@ -4,7 +4,8 @@
 
 - **v1.0 MVP** — Phases 1-8 (shipped 2026-03-31) — [Archive](milestones/v1.0-ROADMAP.md)
 - **v1.1 Update Graph System** — Phase 9-10 (shipped 2026-03-31)
-- **v1.2 Redesign GraphUI** — Phases 11-15 (active)
+- **v1.2 Redesign GraphUI** — Phases 11-15 (shipped 2026-03-31)
+- **v1.3 Self-Service Portal** — Phases 16-21 (active)
 
 ## Phases
 
@@ -29,7 +30,8 @@
 
 </details>
 
-### v1.2 Redesign GraphUI
+<details>
+<summary>v1.2 Redesign GraphUI (Phases 11-15) — SHIPPED 2026-03-31</summary>
 
 - [x] **Phase 11: Backend Aggregation Endpoint** - Single API endpoint returning blueprint graph data with entity counts and deduplicated relation edges (completed 2026-03-31)
 - [x] **Phase 12: Frontend Foundation** - TypeScript types, data-fetching hook, navigable page shell at /data-model with sidebar entry (completed 2026-03-31)
@@ -37,7 +39,21 @@
 - [x] **Phase 14: Interactions and Side Panel** - Click-to-select, blueprint detail panel, zoom/pan controls, and catalog click-through (completed 2026-03-31)
 - [x] **Phase 15: Polish and Differentiators** - Minimap and color legend for orientation and visual clarity (completed 2026-03-31)
 
+</details>
+
+### v1.3 Self-Service Portal
+
+- [ ] **Phase 16: Form Foundation & API Layer** - TypeScript types, API mutation clients, shadcn form primitives, and toast notifications for all management UIs
+- [ ] **Phase 17: Dashboard Home** - Entity stats, recent activity, sync health, blueprint chart, and quick actions on the home page
+- [ ] **Phase 18: Search Page** - Dedicated /search with URL state, blueprint facets, property filters, mode toggle, and pagination
+- [ ] **Phase 19: Blueprint Management** - Create, edit, delete blueprints with property editor, relation editor, and schema change dry-run preview
+- [ ] **Phase 20: Entity Management** - Schema-driven dynamic forms for entity create/edit with relation assignment and inline validation
+- [ ] **Phase 21: Integration Management** - Configure connectors, manage credentials, trigger syncs, view run history, and test JQ mappings
+
 ## Phase Details
+
+<details>
+<summary>v1.0-v1.2 Phase Details (shipped)</summary>
 
 ### Phase 11: Backend Aggregation Endpoint
 **Goal**: Frontend has a single, efficient data source for the entire blueprint graph
@@ -107,6 +123,85 @@ Plans:
 - [x] 15-01-PLAN.md -- MiniMap and ColorLegend overlays on graph canvas
 **UI hint**: yes
 
+</details>
+
+### Phase 16: Form Foundation & API Layer
+**Goal**: All TypeScript types, API mutation clients, form primitives, and notification infrastructure are in place so management UIs can be built without plumbing delays
+**Depends on**: Nothing (builds on existing frontend infrastructure)
+**Requirements**: None (infrastructure phase enabling Phases 17-21)
+**Success Criteria** (what must be TRUE):
+  1. New TypeScript types for integration responses, blueprint mutations, and entity mutations compile without errors and match backend API schemas
+  2. API client functions for blueprint create/update/delete, entity create/update/delete, and full integration CRUD return typed responses
+  3. shadcn form components (form, select, switch, checkbox, label, popover, alert-dialog, accordion, progress, avatar, radio-group, calendar, chart) are installed and importable
+  4. Toast notifications appear on screen when triggered via sonner, with the Toaster provider mounted in the app layout
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 17: Dashboard Home
+**Goal**: Users land on a home page that shows the health and activity of their entire software catalog at a glance
+**Depends on**: Phase 16 (needs chart component, avatar component, API types)
+**Requirements**: DASH-01, DASH-02, DASH-03, DASH-04, DASH-05
+**Success Criteria** (what must be TRUE):
+  1. User sees entity count cards for each blueprint type on the home page, with counts matching the catalog
+  2. User sees a recent activity feed showing the last created or updated entities with timestamps
+  3. User sees sync health indicators (green/yellow/red) for each configured integration
+  4. User sees a chart visualizing entity distribution across blueprint types
+  5. User can click quick action buttons that navigate to create entity, browse catalog, and manage blueprints pages
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 18: Search Page
+**Goal**: Users can perform full-featured entity search from a dedicated page with persistent URL state and faceted filtering
+**Depends on**: Phase 16 (needs select, checkbox form primitives)
+**Requirements**: SRCH-01, SRCH-02, SRCH-03, SRCH-04, SRCH-05
+**Success Criteria** (what must be TRUE):
+  1. User can type a query on /search and see results, with the query and filters persisted in the URL so the page is bookmarkable and shareable
+  2. User can select a blueprint type from a facet filter and see results narrowed to that type
+  3. User can toggle between structured (keyword) and semantic (AI) search modes, with semantic results showing relevance scores
+  4. User can apply property-value filters when a blueprint type is selected, scoped to that blueprint's schema
+  5. User can paginate through search results without losing filter state
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 19: Blueprint Management
+**Goal**: Users can fully manage blueprint definitions from the browser -- creating, editing, and deleting blueprints with full property and relation configuration
+**Depends on**: Phase 16 (needs form primitives, mutation API clients, toast notifications)
+**Requirements**: BPMG-01, BPMG-02, BPMG-03, BPMG-04, BPMG-05, BPMG-06, BPMG-07
+**Success Criteria** (what must be TRUE):
+  1. User can view a list of all blueprints at /settings/blueprints showing title, icon, entity count, and relation count per blueprint
+  2. User can create a new blueprint by filling in identifier, title, icon, and description, and it appears in the list after save
+  3. User can add, edit, and remove properties on a blueprint, configuring type, title, format, enum values, default, and required flag
+  4. User can add, edit, and remove relations on a blueprint, configuring target blueprint, cardinality, required flag, on_delete behavior, and reverse name
+  5. User can delete a blueprint after seeing a confirmation dialog that shows how many entities will be affected, and the blueprint disappears from the list
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 20: Entity Management
+**Goal**: Users can create and edit entities through schema-driven forms that adapt to each blueprint's property and relation definitions
+**Depends on**: Phase 19 (entity forms are generated from blueprint schemas; mutation patterns established in blueprint management)
+**Requirements**: ENTM-01, ENTM-02, ENTM-03, ENTM-04, ENTM-05
+**Success Criteria** (what must be TRUE):
+  1. User can select a blueprint type and fill a dynamically generated form to create a new entity, with form fields matching the blueprint's property definitions
+  2. User can open an existing entity and edit its properties through the same dynamic form, with current values pre-populated
+  3. User can assign and remove relations to other entities during create or edit via a searchable entity picker
+  4. User can see which integration sourced each property (provenance icons) and receives a warning before overwriting synced data
+  5. User sees inline validation errors mapped to specific form fields when the backend rejects a save with 422 status
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 21: Integration Management
+**Goal**: Users can configure, monitor, and troubleshoot integrations entirely from the browser without touching API calls or config files
+**Depends on**: Phase 16 (needs form primitives, API clients); Phase 19 (mutation patterns)
+**Requirements**: INTG-01, INTG-02, INTG-03, INTG-04, INTG-05, INTG-06, INTG-07, INTG-08
+**Success Criteria** (what must be TRUE):
+  1. User can view a list of all integrations at /settings/integrations showing connector type, enabled status, and last sync health
+  2. User can create a new integration with connector-specific credential fields and edit its settings (title, credentials, schedule, enabled toggle)
+  3. User can trigger a full or incremental sync from the UI and see the sync status update in real time
+  4. User can view sync run history with status, timestamps, entity counts, and expandable error details
+  5. User can view JQ mappings for an integration and test JQ expressions against sample data in a live playground
+**Plans**: TBD
+**UI hint**: yes
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -120,8 +215,14 @@ Plans:
 | 7. Semantic Search | v1.0 | 2/2 | Complete | 2026-03-31 |
 | 8. Web UI | v1.0 | 2/2 | Complete | 2026-03-31 |
 | 10. Schema Validation Pipeline | v1.1 | 2/2 | Complete | 2026-03-31 |
-| 11. Backend Aggregation Endpoint | v1.2 | 1/1 | Complete   | 2026-03-31 |
-| 12. Frontend Foundation | v1.2 | 1/1 | Complete   | 2026-03-31 |
-| 13. Core Graph Rendering | v1.2 | 2/2 | Complete    | 2026-03-31 |
-| 14. Interactions and Side Panel | v1.2 | 1/1 | Complete    | 2026-03-31 |
-| 15. Polish and Differentiators | v1.2 | 1/1 | Complete    | 2026-03-31 |
+| 11. Backend Aggregation Endpoint | v1.2 | 1/1 | Complete | 2026-03-31 |
+| 12. Frontend Foundation | v1.2 | 1/1 | Complete | 2026-03-31 |
+| 13. Core Graph Rendering | v1.2 | 2/2 | Complete | 2026-03-31 |
+| 14. Interactions and Side Panel | v1.2 | 1/1 | Complete | 2026-03-31 |
+| 15. Polish and Differentiators | v1.2 | 1/1 | Complete | 2026-03-31 |
+| 16. Form Foundation & API Layer | v1.3 | 0/0 | Not started | - |
+| 17. Dashboard Home | v1.3 | 0/0 | Not started | - |
+| 18. Search Page | v1.3 | 0/0 | Not started | - |
+| 19. Blueprint Management | v1.3 | 0/0 | Not started | - |
+| 20. Entity Management | v1.3 | 0/0 | Not started | - |
+| 21. Integration Management | v1.3 | 0/0 | Not started | - |

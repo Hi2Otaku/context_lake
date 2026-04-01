@@ -93,13 +93,42 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| — | — | — |
+| DASH-01 | Phase 17 | Pending |
+| DASH-02 | Phase 17 | Pending |
+| DASH-03 | Phase 17 | Pending |
+| DASH-04 | Phase 17 | Pending |
+| DASH-05 | Phase 17 | Pending |
+| SRCH-01 | Phase 18 | Pending |
+| SRCH-02 | Phase 18 | Pending |
+| SRCH-03 | Phase 18 | Pending |
+| SRCH-04 | Phase 18 | Pending |
+| SRCH-05 | Phase 18 | Pending |
+| BPMG-01 | Phase 19 | Pending |
+| BPMG-02 | Phase 19 | Pending |
+| BPMG-03 | Phase 19 | Pending |
+| BPMG-04 | Phase 19 | Pending |
+| BPMG-05 | Phase 19 | Pending |
+| BPMG-06 | Phase 19 | Pending |
+| BPMG-07 | Phase 19 | Pending |
+| ENTM-01 | Phase 20 | Pending |
+| ENTM-02 | Phase 20 | Pending |
+| ENTM-03 | Phase 20 | Pending |
+| ENTM-04 | Phase 20 | Pending |
+| ENTM-05 | Phase 20 | Pending |
+| INTG-01 | Phase 21 | Pending |
+| INTG-02 | Phase 21 | Pending |
+| INTG-03 | Phase 21 | Pending |
+| INTG-04 | Phase 21 | Pending |
+| INTG-05 | Phase 21 | Pending |
+| INTG-06 | Phase 21 | Pending |
+| INTG-07 | Phase 21 | Pending |
+| INTG-08 | Phase 21 | Pending |
 
 **Coverage:**
 - v1.3 requirements: 28 total
-- Mapped to phases: 0
-- Unmapped: 28 ⚠️
+- Mapped to phases: 28
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-04-01*
-*Last updated: 2026-04-01 after initial definition*
+*Last updated: 2026-04-01 after roadmap creation*
